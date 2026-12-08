@@ -11,6 +11,9 @@ class FactoryInfo {
   static const String arabicTitle =
       'مصنع رواء للمياه المعدنيه والمشروبات الغازيه - المركز الرئيسي';
 
+  /// اسم الفرع (يُستخدم منفصلًا في إعدادات الترويسة).
+  static const String branchAr = 'المركز الرئيسي';
+
   /// العنوان العربي.
   static const String arabicAddress = 'تعز - الضباب - سوق الأحد';
 
@@ -19,6 +22,9 @@ class FactoryInfo {
 
   /// رقم الموبايل.
   static const String mobile = '77722359';
+
+  /// صندوق البريد كما يظهر في الترويسة الإنجليزية.
+  static const String poBox = '--------------';
 
   /// صيغة الهاتف والإيميل جاهزة للعرض في الواجهة.
   static const String arabicContact = 'هاتف: $phone | موبايل: $mobile';

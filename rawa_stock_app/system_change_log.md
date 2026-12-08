@@ -105,3 +105,94 @@ rawa_stock_app/
 - لا يوجد مستودع Git مهيأ بعد داخل `rawa_stock_app/`.
 
 ---
+
+## [المرحلة 2] — 2026-12-08 — النماذج وقاعدة البيانات المحلية (SQLite)
+
+### 1. الملخص — Summary
+
+تنفيذ طبقة البيانات كاملة دون أي Providers أو شاشات أو خدمات PDF:
+
+- تحسين `DateFormatter`: أسماء الأيام العربية الدقيقة (السبت … الجمعة)، ودوال تخزين ISO 8601 ثابتة الطول (`yyyy-MM-ddTHH:mm:ss`) وبداية/نهاية اليوم للتصفية.
+- إنشاء 6 نماذج ثابتة (immutable) مع `fromMap` / `toMap` / `copyWith`: `InventoryItem`، `Representative`، `InboundTransaction`، `OutboundTransaction`، `AppSettings`، `ItemStockSummary` + `PetrolStockDetail` + `SerialValidationResult` + `StockValidationResult`.
+- إنشاء `DatabaseHelper` (Singleton) بمخطط كامل، فهارس، زرع أولي، وطبقة DAO لكل الاستعلامات.
+- التحقق الذكي من صرف الدفاتر (دفاتر كاملة، منع التداخل، منع تجاوز الرصيد) والبترول (منع الرصيد السالب)، مع تنفيذ التحقق + الإدخال داخل معاملة واحدة.
+- إضافة `sqflite_common_ffi` كاعتمادية تطوير و13 اختبار قاعدة بيانات على قاعدة في الذاكرة.
+
+### 2. الملفات التي أُنشئت/عُدِّلت
+
+| الملف | الحالة | الوصف |
+| --- | --- | --- |
+| `lib/core/utils/date_formatter.dart` | معدّل | أسماء أيام دقيقة + `toStorage` / `fromStorage` / `startOfDay` / `endOfDay` |
+| `lib/core/constants/factory_info.dart` | معدّل | إضافة `branchAr` و`poBox` لاستخدامهما في إعدادات الترويسة |
+| `lib/models/item_model.dart` | جديد | `InventoryItem` + أكواد العناصر وسعات الدبب |
+| `lib/models/representative_model.dart` | جديد | `Representative` مع `is_active` كـ 1/0 |
+| `lib/models/inbound_transaction_model.dart` | جديد | `InboundTransaction` مع تواقيع BLOB وحقول الانضمام |
+| `lib/models/outbound_transaction_model.dart` | جديد | `OutboundTransaction` مع نطاق الأرقام والدبب واللترات |
+| `lib/models/app_settings_model.dart` | جديد | `AppSettings` (صف واحد id = 1) + `AppSettings.defaults()` |
+| `lib/models/stock_summary_model.dart` | جديد | `ItemStockSummary`, `PetrolStockDetail`, `SerialValidationResult`, `StockValidationResult` |
+| `lib/database/database_helper.dart` | جديد | Singleton + المخطط + الفهارس + الزرع + كل استعلامات DAO |
+| `lib/database/validation_exception.dart` | جديد | `OutboundValidationException` برسالة عربية |
+| `test/database_test.dart` | جديد | 13 اختبار قاعدة بيانات (في الذاكرة) |
+| `pubspec.yaml` | معدّل | إضافة `sqflite_common_ffi` في `dev_dependencies` |
+
+### 3. هيكل المجلدات المحدّث — Updated Folder Structure
+
+```
+lib/
+├── core/
+│   ├── constants/{app_colors,app_strings,factory_info}.dart
+│   ├── theme/app_theme.dart
+│   └── utils/date_formatter.dart
+├── models/
+│   ├── item_model.dart
+│   ├── representative_model.dart
+│   ├── inbound_transaction_model.dart
+│   ├── outbound_transaction_model.dart
+│   ├── app_settings_model.dart
+│   └── stock_summary_model.dart
+├── database/
+│   ├── database_helper.dart
+│   └── validation_exception.dart
+├── providers/          # فارغ (المرحلة 3)
+├── services/           # فارغ
+├── screens/initial_setup_screen.dart
+└── widgets/            # فارغ
+test/
+├── widget_test.dart
+└── database_test.dart
+```
+
+### 4. الاعتماديات المضافة — Dependencies
+
+| الحزمة | النوع | القيد | الإصدار المستقر |
+| --- | --- | --- | --- |
+| `sqflite_common_ffi` | dev_dependency | `^2.3.6` | 2.3.6 |
+
+- لم تُضف أي اعتمادية تشغيل جديدة في هذه المرحلة (استُخدمت `sqflite` و`path` الموجودتان).
+
+### 5. مخطط قاعدة البيانات — Database Schema (v1)
+
+- **ملف القاعدة:** `rawaa_warehouse.db` — الإصدار `1` — `PRAGMA foreign_keys = ON` في `onConfigure`.
+- **الجداول:** `items`, `representatives`, `inbound_transactions`, `outbound_transactions`, `app_settings` (`CHECK (id = 1)`).
+- **الفهارس:** `idx_inbound_item_id`, `idx_inbound_transaction_date`, `idx_outbound_item_id`, `idx_outbound_representative_id`, `idx_outbound_transaction_date`, `idx_outbound_serial_range (item_id, serial_from, serial_to)`.
+- **الزرع:** 3 عناصر (`receipt_books` 5/50، `invoice_books` 5/50، `petrol` 100/0 لتر) + صف إعدادات افتراضي من `FactoryInfo`.
+- **تخزين التاريخ:** نص ISO 8601 ثابت الطول بالتوقيت المحلي (`DateFormatter.toStorage`).
+- **التواقيع:** أعمدة `BLOB` قابلة لـ NULL.
+
+### 6. نتائج التحقق — Verification
+
+| الأمر | النتيجة |
+| --- | --- |
+| `flutter pub get` | ✅ نجح (exit 0) |
+| `flutter analyze` | ✅ **No issues found!** (0 أخطاء / 0 تحذيرات) |
+| `flutter test` | ✅ **All tests passed!** (14 اختبارًا: 13 قاعدة بيانات + 1 واجهة) |
+
+### 7. ملاحظات — Notes
+
+- `DatabaseHelper.configureForTesting(path:, factory:)` و`resetConfiguration()` تسمحان بتشغيل الاختبارات على `inMemoryDatabasePath` دون لمس القرص، و`getDatabasePath()` / `closeDatabase()` جاهزتان للنسخ الاحتياطي لاحقًا.
+- إدخال المنصرف يتم داخل `db.transaction` مع إعادة التحقق داخلها، فأي فشل يرمي `OutboundValidationException` ويُلغي الإدخال بالكامل (لا رصيد سالب ولا نطاق متداخل).
+- كل الاستعلامات تستخدم `?` و`whereArgs`؛ أسماء الجداول/الأعمدة المستخدمة في `SUM` ثوابت داخلية فقط.
+- الاختبارات كشفت خطأين في توقعات الاختبار نفسها (عدد دفاتر النطاق 51–100 = دفتر واحد، وتحديث مندوب معطّل يجب أن يبدأ من النسخة المحدّثة) وتم تصحيحهما؛ لم تُخفَّف أي تحققات.
+- لم تُنشأ أي Providers أو شاشات وظيفية أو خدمات PDF — كما هو مطلوب لنطاق المرحلة 2.
+
+---
