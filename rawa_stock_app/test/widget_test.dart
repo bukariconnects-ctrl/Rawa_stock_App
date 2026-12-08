@@ -1,30 +1,23 @@
-// This is a basic Flutter widget test.
+// اختبار دخاني بسيط للمرحلة الأولى (Phase 1 smoke test).
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// يتحقق من إقلاع التطبيق وعرض عنوان لوحة التهيئة بالعربية.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:rawa_stock_app/core/constants/app_strings.dart';
 import 'package:rawa_stock_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('يعرض التطبيق عنوان لوحة التهيئة', (WidgetTester tester) async {
+    await tester.pumpWidget(const RawaaWarehouseApp());
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text(AppStrings.appTitle), findsWidgets);
+    expect(find.text(AppStrings.phase1Ready), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.byType(Scaffold).first)),
+      TextDirection.rtl,
+    );
   });
 }
