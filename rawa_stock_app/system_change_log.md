@@ -196,3 +196,126 @@ test/
 - لم تُنشأ أي Providers أو شاشات وظيفية أو خدمات PDF — كما هو مطلوب لنطاق المرحلة 2.
 
 ---
+
+## [المرحلة 3] — 2026-12-08 — إدارة الحالة ومنطق الأرصدة (Providers)
+
+### 1. الملخص — Summary
+
+تنفيذ طبقة إدارة الحالة كاملة فوق طبقة البيانات الجاهزة، **بدون أي شاشات
+وظيفية** (لا لوحة تحكم، لا نماذج وارد/منصرف، لا إعدادات/مناديب UI) وبدون
+مكوّنات توقيع أو خدمات PDF أو نسخ احتياطي:
+
+- `SettingsProvider`: تحميل وحفظ صف الإعدادات الوحيد، تحديث اسم أمين المخزن،
+  وحفظ/مسح التوقيع الافتراضي (تمرير `null` صراحةً يمسحه من قاعدة البيانات).
+- `RepresentativeProvider`: قائمة النشطين (لقوائم الاختيار) وقائمة كل
+  المناديب (لشاشة الإدارة)، إضافة/تحديث/تفعيل وتعطيل، وحساب كشف حركة
+  المندوب بالإجماليات حسب كود العنصر.
+- `InventoryProvider`: العناصر والأرصدة وتفصيل البترول وآخر الحركات،
+  تسجيل الوارد والمنصرف، التحقق قبل الصرف، تحديث حدود المخزون، وتصفية سجلات
+  الحركة. كل أخطاء التحقق العربية تُنقل إلى `errorMessage` بدل رميها للواجهة.
+- ربط المزوّدات الثلاثة في `main.dart` عبر `MultiProvider`، مع إمكانية تمرير
+  مزوّدات جاهزة (DI) للاختبارات.
+
+### 2. الملفات التي أُنشئت/عُدِّلت
+
+| الملف | الحالة | الوصف |
+| --- | --- | --- |
+| `lib/providers/settings_provider.dart` | جديد | `SettingsProvider` (تحميل/حفظ الإعدادات، الاسم، التوقيع الافتراضي ومسحه) |
+| `lib/providers/representative_provider.dart` | جديد | `RepresentativeProvider` (قائمتان + إدارة + كشف حركة) |
+| `lib/providers/inventory_provider.dart` | جديد | `InventoryProvider` (أرصدة، وارد/منصرف، تحقق، سجلات) |
+| `lib/models/representative_statement_summary.dart` | جديد | `RepresentativeStatementSummary` (كشف مندوب ثابت مع إجماليات) |
+| `lib/core/utils/error_messages.dart` | جديد | `describeDatabaseError` لتحويل أخطاء الطبقة إلى رسالة عربية |
+| `lib/main.dart` | معدّل | `MultiProvider` بالمزوّدات الثلاثة + تحميل أولي، و`InitialSetupScreen` كما هي |
+| `test/providers_test.dart` | جديد | 24 اختبارًا للمزوّدين على قاعدة في الذاكرة |
+| `test/widget_test.dart` | معدّل | تهيئة `sqflite_common_ffi` + مزوّدين جاهزين قبل البناء |
+
+### 3. هيكل المجلدات المحدّث — Updated Folder Structure
+
+```
+lib/
+├── core/
+│   ├── constants/{app_colors,app_strings,factory_info}.dart
+│   ├── theme/app_theme.dart
+│   └── utils/{date_formatter,error_messages}.dart
+├── models/
+│   ├── item_model.dart
+│   ├── representative_model.dart
+│   ├── inbound_transaction_model.dart
+│   ├── outbound_transaction_model.dart
+│   ├── app_settings_model.dart
+│   ├── stock_summary_model.dart
+│   └── representative_statement_summary.dart
+├── database/
+│   ├── database_helper.dart
+│   └── validation_exception.dart
+├── providers/
+│   ├── settings_provider.dart
+│   ├── representative_provider.dart
+│   └── inventory_provider.dart
+├── services/           # فارغ (المراحل 4+)
+├── screens/initial_setup_screen.dart
+└── widgets/            # فارغ
+test/
+├── widget_test.dart
+├── database_test.dart
+└── providers_test.dart
+```
+
+### 4. الاعتماديات المضافة — Dependencies
+
+| الحزمة | النوع | القيد | الإصدار المستقر |
+| --- | --- | --- | --- |
+| `provider` | dependency (موجودة من المرحلة 1، أول استخدام فعلي) | `^6.1.5+1` | 6.1.5+1 |
+
+- لم تُضف أي حزمة جديدة في هذه المرحلة.
+
+### 5. واجهات المزوّدين — Provider API
+
+- **`SettingsProvider`**: `settings`, `isLoading`, `errorMessage`,
+  `warehouseKeeperName`, `hasDefaultSignature` +
+  `loadSettings`, `updateSettings`, `updateKeeperName`,
+  `updateDefaultSignature(Uint8List?)`, `clearError`.
+- **`RepresentativeProvider`**: `activeRepresentatives`,
+  `allRepresentatives`, `isLoading`, `errorMessage` +
+  `loadRepresentatives`, `addRepresentative`, `updateRepresentative`,
+  `toggleRepresentativeActive`, `getRepresentativeStatement`, `clearError`.
+- **`InventoryProvider`**: `items`, `stockSummaries`, `petrolDetail`,
+  `recentInbound`, `recentOutbound`, `isLoading`, `errorMessage`,
+  `receiptBooksSummary`, `invoiceBooksSummary`, `petrolSummary`,
+  `lowStockAlerts`, `hasLowStockAlerts`, `getItemByCode` +
+  `loadAll`, `refreshBalances`, `recordInbound`, `validateBookOutbound`,
+  `validatePetrolOutbound`, `recordOutbound`, `updateItemSettings`,
+  `fetchInboundHistory`, `fetchOutboundHistory`, `getInboundById`,
+  `getOutboundById`, `clearError`.
+- كل مزوّد يقبل `DatabaseHelper` في المُنشئ (افتراضيًا `DatabaseHelper.instance`)
+  لتسهيل الاختبار وحقن التبعيات.
+
+### 6. نتائج التحقق — Verification
+
+| الأمر | النتيجة |
+| --- | --- |
+| `flutter analyze` | ✅ **No issues found!** (0 أخطاء / 0 تحذيرات) |
+| `flutter test` | ✅ **All tests passed!** (38 اختبارًا: 13 قاعدة بيانات + 24 مزوّدًا + 1 واجهة) |
+
+### 7. ملاحظات — Notes
+
+- **مسح التوقيع الافتراضي يعمل فعليًا:** `AppSettings.copyWith` يستخدم نمط
+  sentinel، فتمرير `null` إلى `updateDefaultSignature` يُخزَّن NULL في
+  `default_keeper_signature` (مُغطّى باختبار يقرأ القيمة من قاعدة البيانات).
+  لم تكن هناك حاجة لتعديل `updateAppSettings` — فهو يكتب كل الأعمدة بما فيها
+  القيم الفارغة.
+- **رسائل الأخطاء:** كل استثناءات `OutboundValidationException` والتحقق من
+  الرصيد تُلتقط داخل `InventoryProvider` وتُعرض عبر `errorMessage`، فلا تصل
+  استثناءات إلى الواجهة.
+- **تنبيه الرصيد المنخفض** يأتي من `ItemStockSummary.isLowStock`
+  (`remaining <= minStockThreshold`)، ويُحدَّث فورًا بعد أي وارد/منصرف أو
+  تعديل حد أدنى لأن `refreshBalances` تُعيد قراءة الملخّصات.
+- **آخر الحركات** (`recentInbound` / `recentOutbound`) تُقتطع محليًا إلى
+  `InventoryProvider.recentTransactionsLimit = 20` من استعلامات المرحلة 2
+  المرتّبة تنازليًا، دون تعديل توقيعات `DatabaseHelper`.
+- **لم يُنشأ** أي من: لوحة التحكم، شاشات الوارد/المنصرف/الإعدادات/المناديب،
+  مكوّنات التوقيع، خدمات PDF، أو النسخ الاحتياطي — كما هو مطلوب لنطاق المرحلة 3.
+- `flutter analyze` أول مرة أبلغ عن استيراد غير ضروري (`dart:typed_data` في
+  `settings_provider.dart`) فأُزيل؛ ثم أعاد التحليل النتيجة النظيفة.
+
+---
