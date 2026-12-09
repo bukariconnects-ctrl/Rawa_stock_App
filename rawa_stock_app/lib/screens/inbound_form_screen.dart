@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
+import '../models/app_settings_model.dart';
 import '../models/inbound_transaction_model.dart';
 import '../models/item_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
-import '../widgets/coming_soon_placeholder.dart';
+import '../services/pdf_service.dart';
 import '../widgets/signature_section_card.dart';
 import '../widgets/transaction_form_widgets.dart';
+import 'pdf_preview_screen.dart';
 
 /// نموذج تسجيل حركة وارد (استلام من الإدارة).
 ///
@@ -198,7 +201,7 @@ class _InboundFormScreenState extends State<InboundFormScreen> {
     }
 
     setState(() => _isSaving = false);
-    await _showSuccessDialog();
+    await _showSuccessDialog(id);
   }
 
   void _showError(String message) {
@@ -212,7 +215,10 @@ class _InboundFormScreenState extends State<InboundFormScreen> {
     );
   }
 
-  Future<void> _showSuccessDialog() async {
+  Future<void> _showSuccessDialog(int savedId) async {
+    final InventoryProvider inventory = context.read<InventoryProvider>();
+    final AppSettings settings = context.read<SettingsProvider>().settings;
+
     final bool? another = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -223,10 +229,24 @@ class _InboundFormScreenState extends State<InboundFormScreen> {
           actionsOverflowButtonSpacing: 6,
           actions: <Widget>[
             TextButton(
-              onPressed: () => showComingSoonMessage(
+              key: const Key('inbound-print-pdf'),
+              onPressed: () => openPdfPreviewScreen(
                 dialogContext,
-                feature: AppStrings.printPdfA5,
-                phase: 'المرحلة 6',
+                title: AppStrings.inboundVoucherTitle,
+                fileName: 'inbound_voucher_'
+                    '${PdfService.fileStamp(_capturedAt)}.pdf',
+                pageFormat: PdfPageFormat.a5,
+                buildPdf: () async {
+                  final InboundTransaction? stored =
+                      await inventory.getInboundById(savedId);
+                  if (stored == null) {
+                    throw StateError('سند الوارد غير موجود.');
+                  }
+                  return PdfService.instance.generateInboundVoucherPdf(
+                    transaction: stored,
+                    settings: settings,
+                  );
+                },
               ),
               child: const Text(AppStrings.printPdfA5),
             ),

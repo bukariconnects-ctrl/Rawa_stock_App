@@ -47,6 +47,9 @@ class FactoryInfo {
   /// اسم خط العلامة (font family) المستخدم في التطبيق.
   static const String fontFamily = 'Cairo';
 
+  /// مسار ملف خط Cairo داخل الأصول — يُحمَّل لمولّد PDF.
+  static const String fontAsset = 'assets/fonts/Cairo-Regular.ttf';
+
   /// سطر الإصدار الكامل للعرض في شاشة "المرحلة الأولى جاهزة".
   static const String appSignature =
       '${AppStrings.appName} • ${AppStrings.version}';

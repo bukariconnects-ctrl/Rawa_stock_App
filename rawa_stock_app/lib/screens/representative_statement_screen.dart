@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
+import '../models/app_settings_model.dart';
 import '../models/item_model.dart';
 import '../models/outbound_transaction_model.dart';
 import '../models/representative_model.dart';
 import '../models/representative_statement_summary.dart';
 import '../providers/representative_provider.dart';
-import '../widgets/coming_soon_placeholder.dart';
+import '../providers/settings_provider.dart';
+import '../services/pdf_service.dart';
+import 'pdf_preview_screen.dart';
 
 /// كشف مسحوبات مندوب (representative statement).
 ///
@@ -95,6 +99,27 @@ class _RepresentativeStatementScreenState
     await _load();
   }
 
+  /// يفتح كشف المندوب A4 كملف PDF (معاينة/طباعة/مشاركة).
+  Future<void> _exportPdf() async {
+    final AppSettings settings = context.read<SettingsProvider>().settings;
+    final RepresentativeStatementSummary summary = _summary;
+
+    await openPdfPreviewScreen(
+      context,
+      title: AppStrings.representativeStatementTitle,
+      fileName: 'statement_${widget.representative.id}_'
+          '${PdfService.fileStamp(DateTime.now())}.pdf',
+      pageFormat: PdfPageFormat.a4,
+      buildPdf: () => PdfService.instance.generateRepresentativeStatementPdf(
+        representative: widget.representative,
+        summary: summary,
+        settings: settings,
+        fromDate: _range?.start,
+        toDate: _range?.end,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -122,11 +147,8 @@ class _RepresentativeStatementScreenState
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: OutlinedButton.icon(
-                  onPressed: () => showComingSoonMessage(
-                    context,
-                    feature: AppStrings.exportPdfA4,
-                    phase: 'المرحلة 6',
-                  ),
+                  key: const Key('statement-export-pdf'),
+                  onPressed: _exportPdf,
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: const Text(AppStrings.exportPdfA4),
                 ),

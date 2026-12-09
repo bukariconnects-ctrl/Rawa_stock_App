@@ -11,12 +11,12 @@ import '../models/outbound_transaction_model.dart';
 import '../models/stock_summary_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
-import '../widgets/coming_soon_placeholder.dart';
 import '../widgets/stock_balance_card.dart';
 import '../widgets/transaction_details_sheet.dart';
 import 'inbound_form_screen.dart';
 import 'outbound_form_screen.dart';
 import 'representatives_screen.dart';
+import 'reports_screen.dart';
 
 /// لوحة التحكم (dashboard screen).
 ///
@@ -84,11 +84,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onInbound: () => _openForm(const InboundFormScreen()),
               onOutbound: () => _openForm(const OutboundFormScreen()),
               onRepresentatives: _openRepresentatives,
-              onReports: () => showComingSoonMessage(
-                context,
-                feature: AppStrings.reports,
-                phase: 'المرحلة 6',
-              ),
+              onReports: _openReports,
             ),
             const _SectionTitle(AppStrings.latestMovements),
             _recentSection(inventory),
@@ -115,6 +111,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const RepresentativesScreen(),
+      ),
+    );
+  }
+
+  /// يفتح مركز التقارير (المرحلة 6).
+  void _openReports() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ReportsScreen(),
       ),
     );
   }

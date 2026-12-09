@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:provider/provider.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
@@ -8,7 +10,9 @@ import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
 import '../models/inbound_transaction_model.dart';
 import '../models/outbound_transaction_model.dart';
-import 'coming_soon_placeholder.dart';
+import '../providers/settings_provider.dart';
+import '../screens/pdf_preview_screen.dart';
+import '../services/pdf_service.dart';
 
 /// يفتح ورقة تفاصيل حركة وارد من أسفل الشاشة.
 Future<void> showInboundDetailsSheet(
@@ -22,6 +26,18 @@ Future<void> showInboundDetailsSheet(
     signatureReceiver: transaction.receiverSignature,
     delivererLabel: AppStrings.delivererSignatureLabel,
     receiverLabel: AppStrings.receiverSignatureLabel,
+    onPrintPdf: (BuildContext sheetContext) => openPdfPreviewScreen(
+      sheetContext,
+      title: AppStrings.inboundVoucherTitle,
+      fileName:
+          'inbound_voucher_${PdfService.fileStamp(transaction.transactionDate)}'
+          '.pdf',
+      pageFormat: PdfPageFormat.a5,
+      buildPdf: () => PdfService.instance.generateInboundVoucherPdf(
+        transaction: transaction,
+        settings: context.read<SettingsProvider>().settings,
+      ),
+    ),
   );
 }
 
@@ -37,6 +53,18 @@ Future<void> showOutboundDetailsSheet(
     signatureReceiver: transaction.receiverSignature,
     delivererLabel: AppStrings.delivererKeeperSignatureLabel,
     receiverLabel: AppStrings.receiverRepresentativeSignatureLabel,
+    onPrintPdf: (BuildContext sheetContext) => openPdfPreviewScreen(
+      sheetContext,
+      title: AppStrings.outboundVoucherTitle,
+      fileName:
+          'outbound_voucher_${PdfService.fileStamp(transaction.transactionDate)}'
+          '.pdf',
+      pageFormat: PdfPageFormat.a5,
+      buildPdf: () => PdfService.instance.generateOutboundVoucherPdf(
+        transaction: transaction,
+        settings: context.read<SettingsProvider>().settings,
+      ),
+    ),
   );
 }
 
@@ -47,6 +75,7 @@ Future<void> _showSheet(
   required Uint8List? signatureReceiver,
   required String delivererLabel,
   required String receiverLabel,
+  required Future<void> Function(BuildContext sheetContext) onPrintPdf,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -121,11 +150,8 @@ Future<void> _showSheet(
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: () => showComingSoonMessage(
-                    sheetContext,
-                    feature: AppStrings.printPdfA5,
-                    phase: 'المرحلة 6',
-                  ),
+                  key: const Key('details-print-pdf'),
+                  onPressed: () => onPrintPdf(sheetContext),
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: const Text(AppStrings.printPdfA5),
                   style: FilledButton.styleFrom(

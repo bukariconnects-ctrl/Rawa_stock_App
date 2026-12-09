@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
+import '../models/app_settings_model.dart';
 import '../models/item_model.dart';
 import '../models/outbound_transaction_model.dart';
 import '../models/representative_model.dart';
@@ -13,9 +15,10 @@ import '../models/stock_summary_model.dart';
 import '../providers/inventory_provider.dart';
 import '../providers/representative_provider.dart';
 import '../providers/settings_provider.dart';
-import '../widgets/coming_soon_placeholder.dart';
+import '../services/pdf_service.dart';
 import '../widgets/signature_section_card.dart';
 import '../widgets/transaction_form_widgets.dart';
+import 'pdf_preview_screen.dart';
 import 'representatives_screen.dart';
 
 /// نموذج تسجيل حركة منصرف (صرف للمناديب).
@@ -278,10 +281,13 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     }
 
     setState(() => _isSaving = false);
-    await _showSuccessDialog();
+    await _showSuccessDialog(id);
   }
 
-  Future<void> _showSuccessDialog() async {
+  Future<void> _showSuccessDialog(int savedId) async {
+    final InventoryProvider inventory = context.read<InventoryProvider>();
+    final AppSettings settings = context.read<SettingsProvider>().settings;
+
     final bool? another = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -292,10 +298,24 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
           actionsOverflowButtonSpacing: 6,
           actions: <Widget>[
             TextButton(
-              onPressed: () => showComingSoonMessage(
+              key: const Key('outbound-print-pdf'),
+              onPressed: () => openPdfPreviewScreen(
                 dialogContext,
-                feature: AppStrings.printPdfA5,
-                phase: 'المرحلة 6',
+                title: AppStrings.outboundVoucherTitle,
+                fileName: 'outbound_voucher_'
+                    '${PdfService.fileStamp(_capturedAt)}.pdf',
+                pageFormat: PdfPageFormat.a5,
+                buildPdf: () async {
+                  final OutboundTransaction? stored =
+                      await inventory.getOutboundById(savedId);
+                  if (stored == null) {
+                    throw StateError('سند الصرف غير موجود.');
+                  }
+                  return PdfService.instance.generateOutboundVoucherPdf(
+                    transaction: stored,
+                    settings: settings,
+                  );
+                },
               ),
               child: const Text(AppStrings.printPdfA5),
             ),

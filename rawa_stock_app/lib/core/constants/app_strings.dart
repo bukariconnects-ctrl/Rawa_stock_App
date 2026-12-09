@@ -229,4 +229,85 @@ class AppStrings {
   static const String quantityNegative = 'الكمية لا يمكن أن تكون سالبة.';
   static const String petrolTotalPositive =
       'يجب إدخال كمية بترول أكبر من صفر (دبة واحدة على الأقل أو لترات).';
+
+  // ---------------------------------------------------------------------------
+  // المرحلة السادسة (Phase 6 — PDF vouchers & consolidated reports)
+  // ---------------------------------------------------------------------------
+
+  // مركز التقارير (Reports hub)
+  static const String reportsHubSubtitle =
+      'معاينة وطباعة ومشاركة القسائم والتقارير';
+  static const String dailyReportSection = 'تقرير الحركة اليومي';
+  static const String dailyReportHint =
+      'حركة الوارد والمنصرف في يوم واحد مع ملخص الأرصدة الحالية.';
+  static const String monthlyReportSection =
+      'التقرير الشهري للوارد والمنصرف';
+  static const String monthlyReportHint =
+      'إجماليات شهر أو فترة مخصصة مع تفاصيل الحركات.';
+  static const String statementReportSection = 'كشف مسحوبات مندوب';
+  static const String statementReportHint =
+      'إجماليات المندوب مع تفصيل مسحوباته من الدفاتر والبترول.';
+  static const String reportDateLabel = 'تاريخ التقرير';
+  static const String chooseDate = 'اختر التاريخ';
+  static const String monthLabel = 'الشهر';
+  static const String yearLabel = 'السنة';
+  static const String customPeriod = 'فترة مخصصة';
+  static const String customPeriodHint = 'استخدام فترة مخصصة بدل الشهر';
+  static const String choosePeriod = 'اختر الفترة';
+  static const String periodLabel = 'الفترة';
+  static const String allPeriods = 'كل الفترات';
+  static const String previewPrintDaily = 'معاينة وطباعة التقرير اليومي';
+  static const String previewPrintMonthly = 'معاينة وطباعة التقرير الشهري';
+  static const String previewPrintStatement = 'معاينة وطباعة كشف المندوب';
+  static const String noRepresentativesAvailable =
+      'لا يوجد مناديب مسجّلون بعد. أضف مندوبًا أولًا.';
+
+  // عناوين مستندات PDF (PDF document titles)
+  static const String inboundVoucherTitle = 'سند استلام مخزني (وارد)';
+  static const String outboundVoucherTitle = 'سند صرف مخزني (منصرف)';
+  static const String dailyReportTitle = 'تقرير حركة المخزن اليومي';
+  static const String monthlyReportTitle = 'التقرير الشهري للوارد والمنصرف';
+  static const String representativeStatementTitle = 'كشف مسحوبات المندوب';
+
+  // ترويسة PDF (PDF letterhead)
+  static const String pdfTelePhone = 'Tele No.';
+  static const String pdfMobilePhone = 'Mob No.';
+  static const String pdfPoBox = 'P.O.Box';
+
+  // جداول PDF (PDF tables)
+  static const String quantityDetails = 'تفاصيل الكمية';
+  static const String unitLabel = 'الوحدة';
+  static const String totalBooksLabel = 'إجمالي الدفاتر';
+  static const String summaryColumn = 'البيان';
+  static const String valueColumn = 'القيمة';
+  static const String itemColumn = 'الصنف';
+  static const String totalInboundColumn = 'إجمالي الوارد';
+  static const String totalOutboundColumn = 'إجمالي المنصرف';
+  static const String remainingColumn = 'الرصيد الحالي';
+  static const String thresholdColumn = 'الحد الأدنى';
+  static const String timeColumn = 'الوقت';
+  static const String quantityColumn = 'الكمية';
+  static const String notesColumn = 'ملاحظات';
+  static const String stockSummarySection = 'ملخص الأرصدة الحالية';
+  static const String periodTotalsSection = 'إجماليات الفترة حسب الصنف';
+  static const String inboundSection = 'حركات الوارد';
+  static const String outboundSection = 'حركات المنصرف';
+  static const String noDailyInbound = 'لا توجد حركات وارد في هذا اليوم';
+  static const String noDailyOutbound = 'لا توجد حركات منصرف في هذا اليوم';
+  static const String noPeriodInbound = 'لا توجد حركات وارد في هذه الفترة';
+  static const String noPeriodOutbound = 'لا توجد حركات منصرف في هذه الفترة';
+  static const String noStatementOutbound = 'لا توجد حركات منصرف لهذا المندوب';
+  static const String petrolBreakdownLine = 'تفصيل البترول';
+  static const String receiptBooksShort = 'دفاتر سندات القبض';
+  static const String invoiceBooksShort = 'دفاتر فواتير البيع الآجل';
+  static const String petrolLitersShort = 'البترول (لتر)';
+  static const String pdfPage = 'صفحة';
+  static const String pdfOf = 'من';
+
+  // المعاينة والمشاركة (Preview & sharing)
+  static const String pdfGenerating = 'جارٍ إنشاء ملف PDF...';
+  static const String pdfError = 'تعذّر إنشاء ملف PDF. حاول مرة أخرى.';
+  static const String sharePdf = 'مشاركة';
+  static const String pdfPreviewTitle = 'معاينة المستند';
+  static const String generatedBy = 'أُصدر بواسطة';
 }
