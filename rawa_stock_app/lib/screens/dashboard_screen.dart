@@ -13,6 +13,9 @@ import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/coming_soon_placeholder.dart';
 import '../widgets/stock_balance_card.dart';
+import '../widgets/transaction_details_sheet.dart';
+import 'inbound_form_screen.dart';
+import 'outbound_form_screen.dart';
 import 'representatives_screen.dart';
 
 /// لوحة التحكم (dashboard screen).
@@ -78,16 +81,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ..._balanceCards(inventory),
             const _SectionTitle(AppStrings.quickActions),
             _QuickActions(
-              onInbound: () => showComingSoonMessage(
-                context,
-                feature: AppStrings.registerInbound,
-                phase: 'المرحلة 5',
-              ),
-              onOutbound: () => showComingSoonMessage(
-                context,
-                feature: AppStrings.registerOutbound,
-                phase: 'المرحلة 5',
-              ),
+              onInbound: () => _openForm(const InboundFormScreen()),
+              onOutbound: () => _openForm(const OutboundFormScreen()),
               onRepresentatives: _openRepresentatives,
               onReports: () => showComingSoonMessage(
                 context,
@@ -121,6 +116,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       MaterialPageRoute<void>(
         builder: (_) => const RepresentativesScreen(),
       ),
+    );
+  }
+
+  /// يفتح نموذج تسجيل وارد أو منصرف.
+  void _openForm(Widget screen) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
     );
   }
 
@@ -222,13 +224,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             message: AppStrings.noMovements,
           )
         else if (_showInbound)
-          ...inbound
-              .take(_recentPreviewCount)
-              .map((InboundTransaction t) => _InboundTile(transaction: t))
+          ...inbound.take(_recentPreviewCount).map(
+                (InboundTransaction t) => _InboundTile(
+                  transaction: t,
+                  onTap: () => showInboundDetailsSheet(context, t),
+                ),
+              )
         else
-          ...outbound
-              .take(_recentPreviewCount)
-              .map((OutboundTransaction t) => _OutboundTile(transaction: t)),
+          ...outbound.take(_recentPreviewCount).map(
+                (OutboundTransaction t) => _OutboundTile(
+                  transaction: t,
+                  onTap: () => showOutboundDetailsSheet(context, t),
+                ),
+              ),
       ],
     );
   }
@@ -609,9 +617,10 @@ class _EmptyState extends StatelessWidget {
 
 /// سطر حركة وارد.
 class _InboundTile extends StatelessWidget {
-  const _InboundTile({required this.transaction});
+  const _InboundTile({required this.transaction, required this.onTap});
 
   final InboundTransaction transaction;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -621,7 +630,10 @@ class _InboundTile extends StatelessWidget {
         : NumberFormatter.books(transaction.bookQuantity);
 
     return Card(
-      child: ListTile(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ListTile(
         leading: CircleAvatar(
           backgroundColor: AppColors.success.withValues(alpha: 0.12),
           child: const Icon(
@@ -644,12 +656,13 @@ class _InboundTile extends StatelessWidget {
           style: const TextStyle(fontSize: 11.5),
         ),
         isThreeLine: true,
-        trailing: Text(
-          quantity,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: AppColors.success,
+          trailing: Text(
+            quantity,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppColors.success,
+            ),
           ),
         ),
       ),
@@ -659,9 +672,10 @@ class _InboundTile extends StatelessWidget {
 
 /// سطر حركة منصرف.
 class _OutboundTile extends StatelessWidget {
-  const _OutboundTile({required this.transaction});
+  const _OutboundTile({required this.transaction, required this.onTap});
 
   final OutboundTransaction transaction;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -671,7 +685,10 @@ class _OutboundTile extends StatelessWidget {
         : NumberFormatter.books(transaction.bookQuantity);
 
     return Card(
-      child: ListTile(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ListTile(
         leading: CircleAvatar(
           backgroundColor: AppColors.warning.withValues(alpha: 0.12),
           child: const Icon(
@@ -695,13 +712,14 @@ class _OutboundTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 11.5),
         ),
-        isThreeLine: true,
-        trailing: Text(
-          quantity,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: AppColors.warning,
+          isThreeLine: true,
+          trailing: Text(
+            quantity,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppColors.warning,
+            ),
           ),
         ),
       ),

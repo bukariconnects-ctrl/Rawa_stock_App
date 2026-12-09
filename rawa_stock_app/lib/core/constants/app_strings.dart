@@ -138,4 +138,95 @@ class AppStrings {
   static const String backupNote =
       'النسخ الاحتياطي والاستعادة سيتم تفعيلها في المرحلة 7';
   static const String saved = 'تم الحفظ بنجاح.';
+
+  // ---------------------------------------------------------------------------
+  // المرحلة الخامسة (Phase 5 — inbound/outbound forms & signatures)
+  // ---------------------------------------------------------------------------
+
+  // العناوين (Titles)
+  static const String inboundFormTitle = 'سند وارد جديد';
+  static const String outboundFormTitle = 'سند صرف جديد';
+  static const String inboundFormSubtitle = 'استلام أصناف من الإدارة';
+  static const String outboundFormSubtitle = 'صرف أصناف إلى مندوب';
+  static const String transactionDetails = 'تفاصيل الحركة';
+  static const String signaturesOptional = 'التوقيعات (اختيارية)';
+
+  // الطابع الزمني (Timestamp)
+  static const String transactionTime = 'بيانات الحركة';
+  static const String dateLabel = 'التاريخ';
+  static const String timeLabel = 'الوقت';
+  static const String dayLabel = 'اليوم';
+  static const String autoCapturedNote =
+      'يُسجَّل التاريخ والوقت واليوم تلقائيًا عند فتح السند.';
+
+  // الأصناف والكميات (Items & quantities)
+  static const String selectItem = 'الصنف';
+  static const String currentBalance = 'الرصيد الحالي';
+  static const String availableBalance = 'المتاح';
+  static const String bookQuantityLabel = 'الكمية (عدد الدفاتر)';
+  static const String cans20Label = 'عدد دبب 20 لتر';
+  static const String cans15Label = 'عدد دبب 15 لتر';
+  static const String looseLitersLabel = 'لترات مباشرة / إضافية';
+  static const String receivedPetrolTotal = 'إجمالي البترول المستلم';
+  static const String issuedPetrolTotal = 'إجمالي البترول المنصرف';
+  static const String serialFromLabel = 'من رقم';
+  static const String serialToLabel = 'إلى رقم';
+  static const String serialToInvalid =
+      '«إلى رقم» يجب أن يكون أكبر من أو يساوي «من رقم».';
+  static const String serialNote =
+      'يُدخَل نطاق أرقام الصفحات، ويُحسب عدد الدفاتر تلقائيًا'
+      ' (دفاتر كاملة فقط).';
+  static const String validForIssue = 'صالح للصرف';
+  static const String sheetUnit = 'ورقة';
+
+  // الأطراف والملاحظات (Parties & notes)
+  static const String delivererFromAdmin = 'اسم المُسلِّم (من الإدارة)';
+  static const String receiverKeeper = 'اسم المستلم (أمين المخزن)';
+  static const String delivererKeeper = 'اسم المُسلِّم (أمين المخزن)';
+  static const String representativeLabel = 'المندوب';
+  static const String selectRepresentative = 'اختر المندوب';
+  static const String extraNotes = 'ملاحظات إضافية';
+  static const String partiesAndNotes = 'الأطراف والملاحظات';
+  static const String extraNotesHint = 'ملاحظات اختيارية (اختياري)';
+  static const String noActiveRepresentatives =
+      'لا يوجد مندوبون نشطون. أضف مندوبًا أولًا لتسجيل الصرف.';
+  static const String openRepresentativesScreen = 'فتح شاشة المناديب';
+  static const String representativeRequired = 'اختر المندوب أولًا.';
+
+  // التوقيعات (Signatures)
+  static const String signatureOptionalNote =
+      'التوقيع اختياري — في حال عدم التوقيع تُترك الخانة فارغة للتوقيع '
+      'اليدوي بعد الطباعة';
+  static const String drawSignatureAction = 'رسم التوقيع';
+  static const String clearSignatureAction = 'مسح';
+  static const String useDefaultSignature = 'استخدام التوقيع الافتراضي';
+  static const String unsignedBox = 'غير موقّع';
+  static const String delivererSignatureLabel = 'توقيع المُسلِّم';
+  static const String receiverSignatureLabel = 'توقيع المستلم';
+  static const String delivererKeeperSignatureLabel =
+      'توقيع أمين المخزن (المُسلِّم)';
+  static const String receiverRepresentativeSignatureLabel =
+      'توقيع المندوب (المستلم)';
+  static const String receiverKeeperSignatureLabel =
+      'توقيع أمين المخزن (المستلم)';
+
+  // الحفظ والتأكيد (Submit & confirmation)
+  static const String saveInbound = 'حفظ سند الوارد';
+  static const String saveOutbound = 'حفظ سند الصرف';
+  static const String saving = 'جارٍ الحفظ...';
+  static const String inboundSaved = 'تم تسجيل سند الوارد بنجاح.';
+  static const String outboundSaved = 'تم تسجيل سند الصرف بنجاح.';
+  static const String recordAnother = 'تسجيل سند آخر';
+  static const String backToHome = 'العودة للرئيسية';
+  static const String printPdfA5 = 'طباعة / مشاركة سند PDF (A5)';
+  static const String updateBalances = 'الأرصدة الحالية';
+
+  // رسائل التحقق (Validation messages)
+  static const String requiredField = 'هذا الحقل مطلوب.';
+  static const String invalidInteger = 'أدخل عددًا صحيحًا صحيحًا.';
+  static const String invalidDecimal = 'أدخل رقمًا صحيحًا (مثال: 7 أو 7.5).';
+  static const String quantityPositive = 'يجب أن تكون الكمية أكبر من صفر.';
+  static const String quantityNegative = 'الكمية لا يمكن أن تكون سالبة.';
+  static const String petrolTotalPositive =
+      'يجب إدخال كمية بترول أكبر من صفر (دبة واحدة على الأقل أو لترات).';
 }
