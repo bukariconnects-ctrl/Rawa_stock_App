@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +10,9 @@ import '../core/utils/number_formatter.dart';
 import '../models/app_settings_model.dart';
 import '../models/item_model.dart';
 import '../providers/inventory_provider.dart';
+import '../providers/representative_provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/backup_service.dart';
 import '../widgets/signature_pad_dialog.dart';
 
 /// شاشة الإعدادات (settings screen).
@@ -427,37 +430,267 @@ class _SettingsFormState extends State<_SettingsForm> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.backup_outlined,
-                  size: 20,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    AppStrings.backupNote,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+          child: Text(
+            AppStrings.backupSection,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
             ),
           ),
         ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: _BackupSection(),
+        ),
       ],
+    );
+  }
+}
+
+/// قسم النسخ الاحتياطي والاستعادة (backup & restore section).
+class _BackupSection extends StatefulWidget {
+  const _BackupSection();
+
+  @override
+  State<_BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends State<_BackupSection> {
+  final BackupService _backupService = BackupService();
+
+  bool _isBusy = false;
+  String? _busyMessage;
+
+  void _showMessage(String message, {bool isError = false}) {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AppColors.error : null,
+      ),
+    );
+  }
+
+  /// ينفّذ عملية مع مؤشّر انتظار ومعالجة أخطاء عربية موحّدة.
+  Future<void> _run(
+    Future<void> Function() action, {
+    required String busyMessage,
+  }) async {
+    if (_isBusy) {
+      return;
+    }
+    setState(() {
+      _isBusy = true;
+      _busyMessage = busyMessage;
+    });
+
+    try {
+      await action();
+    } on BackupException catch (error) {
+      if (mounted) {
+        _showMessage(error.message, isError: true);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage(AppStrings.backupCreateFailed, isError: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBusy = false;
+          _busyMessage = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _shareBackup() async {
+    await _run(
+      () => _backupService.shareBackup(),
+      busyMessage: AppStrings.backupWorking,
+    );
+  }
+
+  Future<void> _saveToDevice() async {
+    await _run(
+      () async {
+        final String? savedPath = await _backupService.saveBackupToDevice();
+        if (!mounted) {
+          return;
+        }
+        _showMessage(
+          savedPath == null ? AppStrings.backupSaveCancelled : AppStrings.backupSaved,
+          isError: savedPath == null,
+        );
+      },
+      busyMessage: AppStrings.backupWorking,
+    );
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_isBusy) {
+      return;
+    }
+
+    final FilePickerResult? picked = await FilePicker.pickFiles(
+      dialogTitle: AppStrings.backupPickFileTitle,
+      type: FileType.any,
+    );
+    final String? sourcePath = picked?.files.single.path;
+    if (sourcePath == null || !mounted) {
+      return;
+    }
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text(AppStrings.backupRestoreTitle),
+          content: const Text(
+            AppStrings.backupRestoreWarning,
+            style: TextStyle(fontSize: 13, height: 1.6),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text(AppStrings.cancel),
+            ),
+            FilledButton(
+              key: const Key('backup-restore-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.error,
+              ),
+              child: const Text(AppStrings.backupRestoreConfirm),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    // نلتقط المزوّدات قبل العملية حتى لا نستخدم السياق بعد await.
+    final SettingsProvider settingsProvider = context.read<SettingsProvider>();
+    final RepresentativeProvider representativeProvider =
+        context.read<RepresentativeProvider>();
+    final InventoryProvider inventoryProvider = context.read<InventoryProvider>();
+
+    await _run(
+      () async {
+        await _backupService.restoreFromBackupFile(sourcePath);
+        await settingsProvider.loadSettings();
+        await representativeProvider.loadRepresentatives();
+        await inventoryProvider.loadAll();
+        if (!mounted) {
+          return;
+        }
+        _showMessage(AppStrings.backupRestored);
+      },
+      busyMessage: AppStrings.backupRestoreWorking,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: AppColors.accent,
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      AppStrings.backupNote,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              key: const Key('backup-share-button'),
+              onPressed: _isBusy ? null : _shareBackup,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+              ),
+              icon: const Icon(Icons.share_outlined, size: 18),
+              label: const Text(AppStrings.shareBackup),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('backup-save-button'),
+              onPressed: _isBusy ? null : _saveToDevice,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+              ),
+              icon: const Icon(Icons.save_alt_outlined, size: 18),
+              label: const Text(AppStrings.saveBackupToDevice),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('backup-restore-button'),
+              onPressed: _isBusy ? null : _restoreBackup,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                foregroundColor: AppColors.error,
+                side: const BorderSide(color: AppColors.error),
+              ),
+              icon: const Icon(Icons.restore_outlined, size: 18),
+              label: const Text(AppStrings.restoreFromBackup),
+            ),
+            if (_isBusy) ...<Widget>[
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _busyMessage ?? AppStrings.backupWorking,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

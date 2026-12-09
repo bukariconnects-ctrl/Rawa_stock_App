@@ -698,3 +698,124 @@ Helvetica، بقاء القسيمة في صفحة A5 واحدة، التقرير
 - لم يُنشأ: سجل تدقيق كامل، نسخ احتياطي/استعادة (المرحلة 7)، أو أي ترقيم
   تلقائي للقسائم/أكواد QR.
 - لم يُفتح التطبيق بصريًا بعد؛ لا تحقّق بصري لشاشات المرحلة 6 حتى الآن.
+
+## [المرحلة 7] — 2026-12-09 — سجل الحركات، النسخ الاحتياطي والاستعادة، والتنقية النهائية
+
+### 1. الملخص — Summary
+
+إتمام المرحلة السابعة والأخيرة:
+
+- `BackupService` جديد: إنشاء نسخة احتياطية، التحقق من الملف، المشاركة، الحفظ
+  في الجهاز، والاستعادة الآمنة.
+- قسم **النسخ الاحتياطي والاستعادة** كامل في شاشة الإعدادات بدل بطاقة
+  «سيتم تفعيلها لاحقًا».
+- `MovementLogScreen` جديد: سجل موحّد للوارد والمنصرف مع بحث وتصفية (النوع،
+  الصنف، المندوب، الفترة)، وفتح ورقة التفاصيل (ومعها طباعة PDF من المرحلة 6).
+- حذف الشاشات/المكوّنات البديلة غير المستخدمة نهائيًا.
+- التحقق من المواصفات: لا وحدة مرتجعات/تالف، ولا ترقيم قسائم تلقائي، ولا
+  أكواد QR.
+
+### 2. الملفات التي أُنشئت/عُدِّلت
+
+| الملف | الحالة | الوصف |
+| --- | --- | --- |
+| `lib/services/backup_service.dart` | جديد | `BackupService` + `BackupException` (نسخ، تحقق، مشاركة، حفظ، استعادة) |
+| `lib/models/backup_validation_result.dart` | جديد | `BackupValidationResult` (صلاحية + رسالة عربية + جداول ناقصة) |
+| `lib/screens/movement_log_screen.dart` | جديد | `MovementLogScreen` (سجل موحّد + فلاتر + عدّاد + حالة فارغة) |
+| `lib/screens/settings_screen.dart` | معدّل | قسم نسخ احتياطي كامل بثلاثة أزرار ومؤشّر انتظار |
+| `lib/screens/main_shell_screen.dart` | معدّل | تبويب السجل يستخدم `MovementLogScreen` + `TickerMode` للتبويبات المخفية |
+| `lib/database/database_helper.dart` | معدّل | `openReadOnlyDatabase(path)` للتحقق من ملفات النسخ (بلا تغيير توقيعات قائمة) |
+| `lib/core/constants/app_strings.dart` | معدّل | نصوص المرحلة 7 + تحديث `backupNote` |
+| `lib/widgets/coming_soon_placeholder.dart` | **محذوف** | لم يبقَ أي استخدام له |
+| `lib/screens/initial_setup_screen.dart` | **محذوف** | شاشة المرحلة 1 البديلة، غير مستخدمة منذ المرحلة 4 |
+| `test/backup_service_test.dart` | جديد | 7 اختبارات للنسخ والاستعادة والتحقق |
+| `test/movement_log_screen_test.dart` | جديد | 6 اختبارات لسجل الحركات والفلاتر |
+| `test/screens_test.dart` | معدّل | اختبار إضافي لقسم النسخ الاحتياطي في الإعدادات |
+
+### 3. هيكل المجلدات النهائي — Final Folder Structure
+
+```
+lib/
+├── main.dart
+├── core/
+│   ├── constants/{app_colors,app_strings,factory_info}.dart
+│   ├── theme/app_theme.dart
+│   └── utils/{date_formatter,error_messages,number_formatter}.dart
+├── models/            # مصدر + إحصاءات + كشف مندوب + نتيجة تحقق النسخة
+├── database/          # database_helper.dart + validation_exception.dart
+├── providers/         # settings / representative / inventory
+├── services/          # pdf_service.dart + backup_service.dart
+├── screens/           # dashboard, inbound, outbound, representatives,
+│                      # representative_statement, reports, pdf_preview,
+│                      # movement_log, settings, main_shell
+└── widgets/           # signature_*, transaction_*, stock_balance_card
+test/
+├── widget_test.dart
+├── database_test.dart
+├── providers_test.dart
+├── screens_test.dart
+├── inbound_outbound_screens_test.dart
+├── pdf_service_test.dart
+├── reports_screen_test.dart
+├── backup_service_test.dart
+└── movement_log_screen_test.dart
+```
+
+### 4. قرارات التنفيذ — Implementation Decisions
+
+- **إغلاق القاعدة قبل النسخ/الاستبدال:** `createBackupFile` و
+  `restoreFromBackupFile` يستدعيان `closeDatabase()` أولًا حتى تُكتب كل
+  البيانات المعلّقة، ثم تُفتح القاعدة تلقائيًا عند أول استعلام.
+- **تحقق متدرّج قبل الاستعادة:** وجود الملف ← الحجم (≥ 100 بايت) ← ترويسة
+  `SQLite format 3\0` ← وجود الجداول الخمسة، برسائل عربية لكل حالة. أي فشل
+  يرمي `BackupException` ولا يمسّ البيانات الحالية.
+- **تنظيف الملفات الجانبية:** تُحذف `-wal` و`-shm` و`-journal` قبل استبدال
+  الملف، ثم يُجرى استعلام `SELECT COUNT(*)` للتأكد من سلامة القاعدة.
+- **واجهة مشاركة حديثة:** `SharePlus.instance.share(ShareParams(files: [XFile]))`
+  فلا تحذيرات إهمال. و`FilePicker.pickFiles/saveFile` بصيغتها الثابتة في
+  الإصدار 11.
+- **بعد الاستعادة تُعاد قراءة المزوّدات الثلاثة فورًا** (الإعدادات، المناديب،
+  المخزن) فيتحدّث كل شيء في الشاشة دون إعادة تشغيل.
+- **تحميل السجل عند ظهور التبويب فقط:** `MovementLogScreen` يبدأ التحميل عندما
+  يكون `TickerMode` مفعّلًا، والهيكل يغلّف كل تبويب بـ`TickerMode` حسب
+  التحديد — فلا قراءات قاعدة بيانات لتبويبات مخفية (وكان ذلك سببًا لتعليق
+  اختبارات الواجهة).
+- **الخط الزمني الموحّد:** دمج الوارد والمنصرف في قائمة واحدة مرتّبة تنازليًا
+  حسب وقت الحركة، مع تحديث تلقائي عند تغيّر الحركات المحمّلة (تسجيل جديد أو
+  استعادة نسخة) إضافة إلى السحب للتحديث.
+
+### 5. نتائج التحقق — Verification
+
+| الأمر | النتيجة |
+| --- | --- |
+| `flutter analyze` | ✅ **No issues found!** (0 أخطاء / 0 تحذيرات) |
+| `flutter test` | ✅ **All tests passed!** (79 اختبارًا: 65 سابقة + 14 جديدة) |
+
+اختبارات النسخ الاحتياطي (7): ملف غير موجود، ملف ليس SQLite، ملف صغير، قاعدة
+ناقصة الجداول، قبول نسخة صالحة، نسخ ثم مسح ثم استعادة مع بقاء البيانات
+كاملة، واستعادة ملف غير صالح ترمي خطأ ولا تمسّ البيانات.
+
+اختبارات سجل الحركات (6): العرض العربي RTL على 360dp، تصفية الكل/وارد/منصرف،
+البحث برقم أمر الصرف، تصفية الصنف (بترول)، وإعادة ضبط الفلاتر.
+
+### 6. التحقق من نطاق المواصفات — Scope Verification
+
+- ✅ العناصر الثلاثة فقط (سندات قبض، فواتير آجل، بترول) — لا وحدة
+  مرتجعات/تالف.
+- ✅ لا أرقام قسائم تلقائية، ولا أكواد QR أو باركود في الكود.
+- ✅ كل قواعد التحقق في طبقة البيانات، والواجهات تعمل عبر المزوّدات.
+- ✅ كل الاستعلامات بمعاملات مربوطة.
+- ✅ التاريخ/الوقت/اليوم العربي، وخط Cairo، وRTL في التطبيق وPDF.
+
+### 7. ملاحظات الجاهزية للبناء على جهاز — Build Readiness
+
+- البناء: `flutter build apk --release` من داخل `rawa_stock_app/`.
+- على ويندوز قد يطلب Flutter تفعيل **Developer Mode** لإنشاء الروابط الرمزية
+  الخاصة بالإضافات — شرط للبناء فقط.
+- أذونات أندرويد: `file_picker` و`share_plus` و`printing` تضيف ما تحتاجه
+  تلقائيًا؛ لا أذونات تخزين إضافية مطلوبة للحفظ عبر منتقي النظام.
+- أول تشغيل ينشئ القاعدة ويزرع العناصر الثلاثة (5/5/100 لتر) والإعدادات
+  الافتراضية.
+- تحتاج تجربة على جهاز فعلي: مشاركة نسخة احتياطية عبر واتساب، حفظها في
+  الجهاز، واستعادتها، وطباعة سند A5 وتقرير A4.
+- لم يُفتح التطبيق بصريًا في أي مرحلة؛ لا تحقّق بصري حتى الآن.

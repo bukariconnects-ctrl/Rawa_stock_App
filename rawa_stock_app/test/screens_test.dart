@@ -207,6 +207,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('الإعدادات تعرض قسم النسخ الاحتياطي والاستعادة',
+      (WidgetTester tester) async {
+    await pumpApp(
+      tester,
+      settings: _MemorySettingsProvider(),
+      representatives: _MemoryRepresentativeProvider(),
+      size: const Size(420, 3000),
+    );
+
+    await tester.tap(navItem(AppStrings.settings));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.backupSection), findsOneWidget);
+    expect(find.byKey(const Key('backup-share-button')), findsOneWidget);
+    expect(find.byKey(const Key('backup-save-button')), findsOneWidget);
+    expect(find.byKey(const Key('backup-restore-button')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('الإعدادات تعرض وتحفظ اسم أمين المخزن',
       (WidgetTester tester) async {
     final _MemorySettingsProvider settings = _MemorySettingsProvider();

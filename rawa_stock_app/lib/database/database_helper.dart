@@ -97,6 +97,16 @@ class DatabaseHelper {
     }
   }
 
+  /// يفتح ملف قاعدة بيانات للقراءة فقط (للتحقق من النسخ الاحتياطية).
+  ///
+  /// لا يمسّ الاتصال الحالي ولا ينشئ ملفًا جديدًا؛ يُغلق دائمًا من المستدعي.
+  Future<Database> openReadOnlyDatabase(String path) {
+    return _factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+    );
+  }
+
   Future<Database> _openDatabase() async {
     final String path = await getDatabasePath();
     return _factory.openDatabase(

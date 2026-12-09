@@ -136,7 +136,8 @@ class AppStrings {
   static const String factoryPoBox = 'صندوق البريد';
   static const String saveHeader = 'حفظ الترويسة';
   static const String backupNote =
-      'النسخ الاحتياطي والاستعادة سيتم تفعيلها في المرحلة 7';
+      'احفظ نسخة احتياطية دوريًا على Google Drive أو واتساب حتى لا تفقد '
+      'بياناتك عند تغيير الجهاز أو حذف التطبيق.';
   static const String saved = 'تم الحفظ بنجاح.';
 
   // ---------------------------------------------------------------------------
@@ -310,4 +311,57 @@ class AppStrings {
   static const String sharePdf = 'مشاركة';
   static const String pdfPreviewTitle = 'معاينة المستند';
   static const String generatedBy = 'أُصدر بواسطة';
+
+  // ---------------------------------------------------------------------------
+  // المرحلة السابعة (Phase 7 — audit log, backup & restore)
+  // ---------------------------------------------------------------------------
+
+  // النسخ الاحتياطي والاستعادة (Backup & restore)
+  static const String backupSection = 'النسخ الاحتياطي والاستعادة';
+  static const String shareBackup = 'مشاركة نسخة احتياطية';
+  static const String saveBackupToDevice = 'حفظ نسخة احتياطية في الجهاز';
+  static const String restoreFromBackup = 'استعادة من نسخة احتياطية';
+  static const String backupShareSubject = 'نسخة احتياطية — مخزن مصنع رواء';
+  static const String backupShareText =
+      'نسخة احتياطية من قاعدة بيانات مخزن مصنع رواء.';
+  static const String backupSaveDialogTitle = 'حفظ النسخة الاحتياطية';
+  static const String backupSaved = 'تم حفظ النسخة الاحتياطية في الجهاز.';
+  static const String backupSaveCancelled = 'أُلغي حفظ النسخة الاحتياطية.';
+  static const String backupRestoreTitle = 'تأكيد الاستعادة';
+  static const String backupRestoreWarning =
+      'سيتم استبدال جميع البيانات الحالية بالنسخة المختارة، هل تريد المتابعة؟';
+  static const String backupRestoreConfirm = 'استعادة الآن';
+  static const String backupRestored = 'تمت استعادة النسخة الاحتياطية بنجاح.';
+  static const String backupRestoreFailed =
+      'تعذّرت استعادة النسخة الاحتياطية. لم تتغير بياناتك الحالية.';
+  static const String backupCreateFailed =
+      'تعذّر إنشاء النسخة الاحتياطية. حاول مرة أخرى.';
+  static const String backupFileNotFound = 'ملف النسخة الاحتياطية غير موجود.';
+  static const String backupFileTooSmall =
+      'الملف صغير جدًا ولا يصلح كنسخة احتياطية.';
+  static const String backupFileNotSqlite =
+      'الملف ليس قاعدة بيانات SQLite صالحة.';
+  static const String backupFileCorrupted =
+      'تعذّر فتح الملف: قد يكون تالفًا أو غير مكتمل.';
+  static const String backupMissingTables =
+      'الملف لا يحتوي جداول النظام المطلوبة';
+  static const String backupInvalidFile = 'النسخة الاحتياطية غير صالحة.';
+  static const String backupDatabaseMissing =
+      'ملف قاعدة البيانات غير موجود على الجهاز.';
+  static const String backupPickFileTitle = 'اختر ملف النسخة الاحتياطية';
+  static const String backupRestoreWorking = 'جارٍ استعادة النسخة...';
+  static const String backupWorking = 'جارٍ إنشاء النسخة...';
+
+  // سجل الحركات (Movement log)
+  static const String movementLogTitle = 'سجل الحركات';
+  static const String searchMovementsHint =
+      'بحث باسم المندوب أو رقم أمر الصرف أو الملاحظات';
+  static const String allMovements = 'الكل';
+  static const String allItems = 'جميع الأصناف';
+  static const String resetFilters = 'إعادة ضبط الفلاتر';
+  static const String movementsCount = 'عدد العمليات';
+  static const String noMovementsFound =
+      'لا توجد حركات مطابقة للفلاتر الحالية.';
+  static const String signedDocument = 'موقّع';
+  static const String filtersTitle = 'الفلاتر';
 }

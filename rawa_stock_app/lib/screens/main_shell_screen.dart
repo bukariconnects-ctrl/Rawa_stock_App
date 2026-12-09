@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_strings.dart';
-import '../providers/inventory_provider.dart';
 import '../providers/settings_provider.dart';
-import '../widgets/coming_soon_placeholder.dart';
 import 'dashboard_screen.dart';
+import 'movement_log_screen.dart';
 import 'representatives_screen.dart';
 import 'settings_screen.dart';
 
@@ -53,11 +52,24 @@ class _MainShellScreenState extends State<MainShellScreen> {
           : AppBar(title: Text(_titles[_index])),
       body: IndexedStack(
         index: _index,
-        children: const <Widget>[
-          DashboardScreen(embedded: true),
-          MovementLogPlaceholderScreen(embedded: true),
-          RepresentativesScreen(embedded: true),
-          SettingsScreen(embedded: true),
+        children: <Widget>[
+          // TickerMode يُعطّل التبويبات المخفية فلا تُحمّل بيانات لا تظهر.
+          TickerMode(
+            enabled: _index == 0,
+            child: const DashboardScreen(embedded: true),
+          ),
+          TickerMode(
+            enabled: _index == 1,
+            child: const MovementLogScreen(embedded: true),
+          ),
+          TickerMode(
+            enabled: _index == 2,
+            child: const RepresentativesScreen(embedded: true),
+          ),
+          TickerMode(
+            enabled: _index == 3,
+            child: const SettingsScreen(embedded: true),
+          ),
         ],
       ),
       floatingActionButton: _index == 2
@@ -95,37 +107,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// سجل الحركات الشامل — قيد التجهيز في المرحلة 7.
-class MovementLogPlaceholderScreen extends StatelessWidget {
-  const MovementLogPlaceholderScreen({super.key, this.embedded = false});
-
-  final bool embedded;
-
-  @override
-  Widget build(BuildContext context) {
-    final InventoryProvider inventory = context.watch<InventoryProvider>();
-
-    final Widget body = ComingSoonPlaceholder(
-      icon: Icons.history,
-      title: 'سجل الحركات الشامل',
-      message: 'قيد التجهيز في المرحلة 7 (سجل تدقيق بالبحث والتصفية).',
-      details: <String>[
-        'حركات الوارد المحمّلة: ${inventory.recentInbound.length}',
-        'حركات المنصرف المحمّلة: ${inventory.recentOutbound.length}',
-      ],
-    );
-
-    if (embedded) {
-      return body;
-    }
-
-    return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.movementLog)),
-      body: body,
     );
   }
 }
