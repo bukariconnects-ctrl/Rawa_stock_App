@@ -1,7 +1,7 @@
-// اختبار دخاني للمرحلة الأولى مع المزوّدين (Phase 1 smoke test + providers).
+// اختبار دخاني: إقلاع التطبيق على الهيكل الرئيسي (المرحلة 4).
 //
-// يتحقق من إقلاع التطبيق وعرض عنوان لوحة التهيئة بالعربية، مع مزوّدين
-// جاهزين يعملون على قاعدة بيانات في الذاكرة (بدون لمس القرص).
+// يتحقق من بناء [MainShellScreen] وشريط التنقل بالعربية RTL، مع مزوّدين
+// يعملون على قاعدة بيانات في الذاكرة (بدون لمس القرص).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +41,12 @@ void main() {
     await DatabaseHelper.resetConfiguration();
   });
 
-  testWidgets('يعرض التطبيق عنوان لوحة التهيئة', (WidgetTester tester) async {
+  testWidgets('يعرض التطبيق الهيكل الرئيسي بالعربية RTL',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(420, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       RawaaWarehouseApp(
         settingsProvider: settingsProvider,
@@ -51,11 +56,12 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text(AppStrings.appTitle), findsWidgets);
-    expect(find.text(AppStrings.phase1Ready), findsOneWidget);
+    expect(find.text(AppStrings.appName), findsWidgets);
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(
-      Directionality.of(tester.element(find.byType(Scaffold).first)),
+      Directionality.of(tester.element(find.byType(NavigationBar))),
       TextDirection.rtl,
     );
+    expect(tester.takeException(), isNull);
   });
 }

@@ -319,3 +319,120 @@ test/
   `settings_provider.dart`) فأُزيل؛ ثم أعاد التحليل النتيجة النظيفة.
 
 ---
+
+## [المرحلة 4] — 2026-12-09 — لوحة التحكم، المناديب، الإعدادات، ولوحة التوقيع
+
+### 1. الملخص — Summary
+
+تنفيذ واجهات المرحلة 4 فقط (بدون نماذج وارد/منصرف، بدون PDF، بدون نسخ
+احتياطي/استعادة):
+
+- ثلاث مكوّنات مشتركة: نافذة رسم التوقيع (`showSignaturePadDialog`)، بطاقة
+  رصيد العنصر (`StockBalanceCard`)، وشاشة/رسالة «قيد التجهيز» الآمنة.
+- `DashboardScreen`: شعار + اسم المخزن + اسم أمين المخزن، سحب للتحديث،
+  تنبيه أحمر للأرصدة المنخفضة، ثلاث بطاقات أرصدة (البترول بتفصيل الدبب
+  واللترات المباشرة)، أربع إجراءات سريعة، وقسم آخر الحركات مع تبديل
+  وارد/منصرف وحالة فارغة.
+- `MainShellScreen`: `NavigationBar` بأربعة تبويبات (الرئيسية، سجل الحركات،
+  المناديب، الإعدادات) مع `IndexedStack` لحفظ حالة التبويبات، وزر إضافة
+  مندوب عائم في تبويب المناديب.
+- `RepresentativesScreen`: بحث بالاسم/الهاتف/الخط، تصفية «النشطون فقط/الكل»،
+  بطاقات المناديب مع شارة الحالة ومفتاح التفعيل والتعديل، ونافذة إضافة/تعديل
+  بتحقق من الاسم.
+- `RepresentativeStatementScreen`: بيانات المندوب، تصفية بالفترة مع إلغاء
+  التصفية، بطاقات إجماليات (سندات قبض، فواتير آجل، بترول بتفصيل 20/15/
+  لترات مباشرة)، وقائمة حركات المنصرف مع نطاق الأرقام أو الدبب، وزر
+  «استخراج كشف PDF (A4)» يعرض رسالة المرحلة 6.
+- `SettingsScreen`: اسم أمين المخزن، معاينة/رسم/حذف التوقيع الافتراضي، حدود
+  التنبيه وعدد صفحات الدفتر لكل صنف، بيانات ترويسة المصنع، وملاحظة النسخ
+  الاحتياطي (المرحلة 7).
+- ربط `MainShellScreen` كشاشة رئيسية في `main.dart` بدل `InitialSetupScreen`،
+  وإضافة اختبارات واجهة للمرحلة 4.
+
+### 2. الملفات التي أُنشئت/عُدِّلت
+
+| الملف | الحالة | الوصف |
+| --- | --- | --- |
+| `lib/widgets/signature_pad_dialog.dart` | جديد | `showSignaturePadDialog` + نافذة رسم (مسح/إلغاء/حفظ، تحرير المتحكم) |
+| `lib/widgets/stock_balance_card.dart` | جديد | بطاقة رصيد M3 + شارة رصيد منخفض + تفصيل إضافي (`StockBreakdownEntry`) |
+| `lib/widgets/coming_soon_placeholder.dart` | جديد | `showComingSoonMessage` + `ComingSoonPlaceholder` |
+| `lib/core/utils/number_formatter.dart` | جديد | تنسيق الكميات واللترات والدبب والدفاتر |
+| `lib/screens/dashboard_screen.dart` | جديد | لوحة التحكم + `RawaaAppBar` المشترك |
+| `lib/screens/main_shell_screen.dart` | جديد | الهيكل بتبويبات `NavigationBar` + `MovementLogPlaceholderScreen` |
+| `lib/screens/representatives_screen.dart` | جديد | إدارة المناديب + `RepresentativeFormDialog` |
+| `lib/screens/representative_statement_screen.dart` | جديد | كشف المسحوبات مع تصفية الفترة والإجماليات |
+| `lib/screens/settings_screen.dart` | جديد | أربعة أقسام إعدادات + بطاقة إعدادات كل صنف |
+| `lib/core/constants/app_strings.dart` | معدّل | نصوص المرحلة 4 (تبويبات، مناديب، كشف، إعدادات) |
+| `lib/main.dart` | معدّل | `home: MainShellScreen()` بدل `InitialSetupScreen` |
+| `test/screens_test.dart` | جديد | 3 اختبارات واجهة للمرحلة 4 |
+| `test/widget_test.dart` | معدّل | اختبار الإقلاع على الهيكل الرئيسي + RTL |
+
+### 3. هيكل المجلدات المحدّث — Updated Folder Structure
+
+```
+lib/
+├── core/
+│   ├── constants/{app_colors,app_strings,factory_info}.dart
+│   ├── theme/app_theme.dart
+│   └── utils/{date_formatter,error_messages,number_formatter}.dart
+├── models/            # كما في المرحلة 3 (+ representative_statement_summary)
+├── database/          # كما في المرحلة 2
+├── providers/         # كما في المرحلة 3
+├── services/          # فارغ (المرحلة 6)
+├── screens/
+│   ├── dashboard_screen.dart
+│   ├── main_shell_screen.dart
+│   ├── representatives_screen.dart
+│   ├── representative_statement_screen.dart
+│   ├── settings_screen.dart
+│   └── initial_setup_screen.dart   # لم يعد مستخدمًا (محفوظ للمرجع)
+└── widgets/
+    ├── coming_soon_placeholder.dart
+    ├── signature_pad_dialog.dart
+    └── stock_balance_card.dart
+test/
+├── widget_test.dart
+├── database_test.dart
+├── providers_test.dart
+└── screens_test.dart
+```
+
+### 4. الاعتماديات المضافة — Dependencies
+
+- لم تُضف أي حزمة جديدة. استُخدمت `signature` 6.4.0 و`provider` 6.1.5+1
+  الموجودتان من المرحلة 1.
+
+### 5. قرارات الواجهة — UI Decisions
+
+- التبويبات لا تبني `Scaffold` خاصًا بها عند العرض داخل الهيكل
+  (`embedded: true`)؛ الهيكل يملك شريط التطبيق مرة واحدة حتى لا تتكرر
+  رسائل SnackBar بين Scaffold متداخلة.
+- `InitialSetupScreen` بقي في المشروع بدون استخدام (لم يُحذف)؛ لم يُحذف أي
+  ملف من المراحل السابقة.
+- كل أزرار المراحل 5–7 (وارد، صرف، تقارير، PDF، سجل الحركات، النسخ
+  الاحتياطي) تعرض رسالة عربية واضحة بدل شاشة فارغة أو خطأ.
+- التحقق من المدخلات في الواجهة فقط لشكل الإدخال (اسم غير فارغ، رقم غير
+  سالب، صفحات > 0)؛ قواعد الرصيد والتداخل تبقى في طبقة البيانات.
+
+### 6. نتائج التحقق — Verification
+
+| الأمر | النتيجة |
+| --- | --- |
+| `flutter analyze` | ✅ **No issues found!** (0 أخطاء / 0 تحذيرات) |
+| `flutter test` | ✅ **All tests passed!** (41 اختبارًا: 13 قاعدة بيانات + 24 مزوّدًا + 1 إقلاع + 3 واجهات) |
+
+### 7. ملاحظات — Notes
+
+- **اختبارات واجهة الحفظ تستخدم مزوّدات في الذاكرة:** عمليات `sqflite`
+  لا تكتمل داخل الساعة الوهمية لاختبارات الويدجت، فخطوتا «إضافة مندوب» و
+  «حفظ اسم أمين المخزن» تتحققان عبر مزوّدات وهمية في الذاكرة، بينما الحفظ
+  الحقيقي في القاعدة مُغطّى في `database_test.dart` و`providers_test.dart`.
+  اختبار لوحة التحكم يعمل على القاعدة الحقيقية في الذاكرة (قراءة فقط).
+- **لم يُنشأ** أي من: نماذج الوارد/المنصرف (المرحلة 5)، خدمات PDF (المرحلة 6)،
+  شاشة سجل تدقيق كاملة أو نسخ احتياطي/استعادة (المرحلة 7).
+- تحذير `use_build_context_synchronously` ظهر في `_refresh` بلوحة التحكم
+  فأُصلح بالتقاط المزوّدين قبل `await`؛ وأُضيف `dart:typed_data` إلى ملفين
+  لاستخدام `Uint8List`.
+- لم يُفتح التطبيق بصريًا بعد؛ لا تحقّق بصري لشاشات المرحلة 4 حتى الآن.
+
+---

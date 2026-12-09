@@ -7,7 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'providers/inventory_provider.dart';
 import 'providers/representative_provider.dart';
 import 'providers/settings_provider.dart';
-import 'screens/initial_setup_screen.dart';
+import 'screens/main_shell_screen.dart';
 
 /// نقطة تشغيل التطبيق (application entry point).
 void main() {
@@ -73,8 +73,8 @@ class RawaaWarehouseApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           );
         },
-        // شاشة المرحلة الأولى مؤقتًا؛ تُستبدل بلوحة التحكم في المرحلة 4.
-        home: const InitialSetupScreen(),
+        // الهيكل الرئيسي: لوحة التحكم، سجل الحركات، المناديب، الإعدادات.
+        home: const MainShellScreen(),
       ),
     );
   }
