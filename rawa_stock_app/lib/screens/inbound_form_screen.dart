@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
+import '../core/utils/pdf_filename_helper.dart';
 import '../models/app_settings_model.dart';
 import '../models/inbound_transaction_model.dart';
 import '../models/item_model.dart';
@@ -186,7 +187,7 @@ class _InboundFormScreenState extends State<InboundFormScreen> {
     }
 
     setState(() => _isSaving = false);
-    await _showSuccessDialog(id);
+    await _showSuccessDialog(id, item.name);
   }
 
   void _showError(String message) {
@@ -200,7 +201,7 @@ class _InboundFormScreenState extends State<InboundFormScreen> {
     );
   }
 
-  Future<void> _showSuccessDialog(int savedId) async {
+  Future<void> _showSuccessDialog(int savedId, String itemName) async {
     final InventoryProvider inventory = context.read<InventoryProvider>();
     final AppSettings settings = context.read<SettingsProvider>().settings;
 
@@ -218,8 +219,10 @@ class _InboundFormScreenState extends State<InboundFormScreen> {
               onPressed: () => openPdfPreviewScreen(
                 dialogContext,
                 title: AppStrings.inboundVoucherTitle,
-                fileName: 'inbound_voucher_'
-                    '${PdfService.fileStamp(_capturedAt)}.pdf',
+                fileName: PdfFilenameHelper.inboundVoucher(
+                  itemName: itemName,
+                  date: _capturedAt,
+                ),
                 pageFormat: PdfPageFormat.a5,
                 buildPdf: () async {
                   final InboundTransaction? stored =

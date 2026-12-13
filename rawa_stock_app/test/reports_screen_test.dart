@@ -12,14 +12,37 @@ import 'package:provider/provider.dart';
 import 'package:rawa_stock_app/core/constants/app_strings.dart';
 import 'package:rawa_stock_app/core/theme/app_theme.dart';
 import 'package:rawa_stock_app/models/app_settings_model.dart';
+import 'package:rawa_stock_app/models/item_model.dart';
 import 'package:rawa_stock_app/models/representative_model.dart';
 import 'package:rawa_stock_app/providers/inventory_provider.dart';
 import 'package:rawa_stock_app/providers/representative_provider.dart';
 import 'package:rawa_stock_app/providers/settings_provider.dart';
 import 'package:rawa_stock_app/screens/reports_screen.dart';
 
-/// مزوّد مخزن فارغ في الذاكرة (الشاشة لا تقرأ الأرصدة عند البناء).
-class _MemoryInventoryProvider extends InventoryProvider {}
+/// مزوّد مخزن في الذاكرة بالعناصر الثلاثة فقط (بدون قاعدة بيانات).
+class _MemoryInventoryProvider extends InventoryProvider {
+  @override
+  List<InventoryItem> get items => const <InventoryItem>[
+        InventoryItem(
+          id: 1,
+          code: InventoryItem.receiptBooksCode,
+          name: AppStrings.receiptBooks,
+          unit: AppStrings.bookUnit,
+        ),
+        InventoryItem(
+          id: 2,
+          code: InventoryItem.invoiceBooksCode,
+          name: AppStrings.creditInvoiceBooks,
+          unit: AppStrings.bookUnit,
+        ),
+        InventoryItem(
+          id: 3,
+          code: InventoryItem.petrolCode,
+          name: AppStrings.petrol,
+          unit: AppStrings.literUnit,
+        ),
+      ];
+}
 
 /// مزوّد إعدادات في الذاكرة.
 class _MemorySettingsProvider extends SettingsProvider {
@@ -137,6 +160,21 @@ void main() {
 
     expect(find.byKey(const Key('report-custom-period')), findsOneWidget);
     expect(find.text(AppStrings.choosePeriod), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('أقسام التقارير تعرض فلتر الصنف (جميع الأصناف + 3 أصناف)',
+      (WidgetTester tester) async {
+    await pumpReports(
+      tester,
+      representatives: <Representative>[_representative(1, 'مندوب أول')],
+      size: const Size(360, 3200),
+    );
+
+    expect(find.byKey(const Key('daily-report-item')), findsOneWidget);
+    expect(find.byKey(const Key('period-report-item')), findsOneWidget);
+    expect(find.byKey(const Key('statement-report-item')), findsOneWidget);
+    expect(find.text(AppStrings.allItemsOption), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
 

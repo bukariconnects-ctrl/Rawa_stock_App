@@ -7,6 +7,7 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
+import '../core/utils/pdf_filename_helper.dart';
 import '../models/app_settings_model.dart';
 import '../models/item_model.dart';
 import '../models/outbound_transaction_model.dart';
@@ -267,10 +268,18 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     }
 
     setState(() => _isSaving = false);
-    await _showSuccessDialog(id);
+    await _showSuccessDialog(
+      id,
+      item.name,
+      representative.name,
+    );
   }
 
-  Future<void> _showSuccessDialog(int savedId) async {
+  Future<void> _showSuccessDialog(
+    int savedId,
+    String itemName,
+    String representativeName,
+  ) async {
     final InventoryProvider inventory = context.read<InventoryProvider>();
     final AppSettings settings = context.read<SettingsProvider>().settings;
 
@@ -288,8 +297,11 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
               onPressed: () => openPdfPreviewScreen(
                 dialogContext,
                 title: AppStrings.outboundVoucherTitle,
-                fileName: 'outbound_voucher_'
-                    '${PdfService.fileStamp(_capturedAt)}.pdf',
+                fileName: PdfFilenameHelper.outboundVoucher(
+                  itemName: itemName,
+                  repName: representativeName,
+                  date: _capturedAt,
+                ),
                 pageFormat: PdfPageFormat.a5,
                 buildPdf: () async {
                   final OutboundTransaction? stored =

@@ -57,8 +57,11 @@ class PdfService {
       PdfColor.fromInt(AppColors.success.toARGB32());
   static final PdfColor _warning =
       PdfColor.fromInt(AppColors.warning.toARGB32());
-  static final PdfColor _surfaceTint =
-      PdfColor.fromInt(AppColors.background.toARGB32());
+  /// خلفية خانات العناوين في الجداول المحاسبية (`#EEF3FA`).
+  static final PdfColor _labelTint = PdfColor.fromInt(0xFFEEF3FA);
+
+  /// خلفية الصفوف المتناوبة في الجداول (`#F8FAFC`).
+  static final PdfColor _zebraTint = PdfColor.fromInt(0xFFF8FAFC);
 
   /// هامش القسائم A5 (نظيف ومضبوط للطباعة).
   static const pw.EdgeInsets _voucherMargin = pw.EdgeInsets.all(16);
@@ -89,53 +92,28 @@ class PdfService {
         build: (pw.Context context) => <pw.Widget>[
           _letterhead(settings: settings, logo: logo),
           _documentTitle(AppStrings.inboundVoucherTitle),
-          _infoField(
-            label: AppStrings.dateLabel,
-            value: DateFormatter.formatDate(transaction.transactionDate),
-          ),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            children: <pw.Widget>[
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.timeLabel,
-                  value: DateFormatter.formatTime(transaction.transactionDate),
-                ),
-              ),
-              pw.SizedBox(width: 6),
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.dayLabel,
-                  value: _dayName(transaction.dayName, transaction.transactionDate),
-                ),
-              ),
+          _metadataGrid(<List<String>>[
+            <String>[
+              AppStrings.dateLabel,
+              DateFormatter.formatDate(transaction.transactionDate),
             ],
-          ),
-          pw.SizedBox(height: 4),
-          _infoField(
-            label: AppStrings.selectItem,
-            value: transaction.itemName ??
-                (isPetrol ? AppStrings.petrol : AppStrings.receiptBooks),
-          ),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            children: <pw.Widget>[
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.delivererFromAdmin,
-                  value: transaction.deliveredBy,
-                ),
-              ),
-              pw.SizedBox(width: 6),
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.receiverKeeper,
-                  value: transaction.receivedBy,
-                ),
-              ),
+            <String>[
+              AppStrings.dayLabel,
+              _dayName(transaction.dayName, transaction.transactionDate),
             ],
-          ),
-          pw.SizedBox(height: 10),
+            <String>[
+              AppStrings.timeLabel,
+              DateFormatter.formatTime(transaction.transactionDate),
+            ],
+            <String>[
+              AppStrings.selectItem,
+              transaction.itemName ??
+                  (isPetrol ? AppStrings.petrol : AppStrings.receiptBooks),
+            ],
+            <String>[AppStrings.delivererFromAdmin, transaction.deliveredBy],
+            <String>[AppStrings.receiverKeeper, transaction.receivedBy],
+          ]),
+          pw.SizedBox(height: 9),
           _sectionLabel(AppStrings.quantityDetails),
           pw.SizedBox(height: 4),
           _rtlTable(
@@ -158,7 +136,16 @@ class PdfService {
                     <String>[AppStrings.unitLabel, AppStrings.bookUnit],
                   ],
             columnWidths: const <int>[3, 2],
-            lastRowBold: true,
+            totalsRow: isPetrol
+                ? <String>[
+                    AppStrings.totalRow,
+                    NumberFormatter.liters(transaction.totalLiters),
+                  ]
+                : <String>[
+                    AppStrings.totalRow,
+                    '${NumberFormatter.count(transaction.bookQuantity)} '
+                        '${AppStrings.bookUnit}',
+                  ],
           ),
           if (_hasText(transaction.notes)) ...<pw.Widget>[
             pw.SizedBox(height: 8),
@@ -200,71 +187,35 @@ class PdfService {
         build: (pw.Context context) => <pw.Widget>[
           _letterhead(settings: settings, logo: logo),
           _documentTitle(AppStrings.outboundVoucherTitle),
-          pw.Row(
-            children: <pw.Widget>[
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.dateLabel,
-                  value: DateFormatter.formatDate(transaction.transactionDate),
-                ),
-              ),
-              pw.SizedBox(width: 6),
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.timeLabel,
-                  value: DateFormatter.formatTime(transaction.transactionDate),
-                ),
-              ),
+          _metadataGrid(<List<String>>[
+            <String>[
+              AppStrings.dateLabel,
+              DateFormatter.formatDate(transaction.transactionDate),
             ],
-          ),
-          pw.SizedBox(height: 4),
-          _infoField(
-            label: AppStrings.adminOrderNumber,
-            value: transaction.adminOrderNumber,
-          ),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            children: <pw.Widget>[
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.dayLabel,
-                  value: _dayName(
-                    transaction.dayName,
-                    transaction.transactionDate,
-                  ),
-                ),
-              ),
-              pw.SizedBox(width: 6),
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.selectItem,
-                  value: transaction.itemName ??
-                      (isPetrol
-                          ? AppStrings.petrol
-                          : AppStrings.receiptBooks),
-                ),
-              ),
+            <String>[
+              AppStrings.dayLabel,
+              _dayName(transaction.dayName, transaction.transactionDate),
             ],
-          ),
-          pw.SizedBox(height: 4),
-          pw.Row(
-            children: <pw.Widget>[
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.representativeLabel,
-                  value: transaction.representativeNameSnapshot,
-                ),
-              ),
-              pw.SizedBox(width: 6),
-              pw.Expanded(
-                child: _infoField(
-                  label: AppStrings.delivererKeeper,
-                  value: transaction.deliveredBy,
-                ),
-              ),
+            <String>[
+              AppStrings.timeLabel,
+              DateFormatter.formatTime(transaction.transactionDate),
             ],
-          ),
-          pw.SizedBox(height: 10),
+            <String>[
+              AppStrings.adminOrderNumber,
+              transaction.adminOrderNumber,
+            ],
+            <String>[
+              AppStrings.selectItem,
+              transaction.itemName ??
+                  (isPetrol ? AppStrings.petrol : AppStrings.receiptBooks),
+            ],
+            <String>[
+              AppStrings.representativeLabel,
+              transaction.representativeNameSnapshot,
+            ],
+            <String>[AppStrings.delivererKeeper, transaction.deliveredBy],
+          ]),
+          pw.SizedBox(height: 9),
           _sectionLabel(AppStrings.quantityDetails),
           pw.SizedBox(height: 4),
           _rtlTable(
@@ -294,7 +245,16 @@ class PdfService {
                     ],
                   ],
             columnWidths: const <int>[3, 2],
-            lastRowBold: true,
+            totalsRow: isPetrol
+                ? <String>[
+                    AppStrings.totalRow,
+                    NumberFormatter.liters(transaction.totalLiters),
+                  ]
+                : <String>[
+                    AppStrings.totalRow,
+                    '${NumberFormatter.count(transaction.bookQuantity)} '
+                        '${AppStrings.bookUnit}',
+                  ],
           ),
           if (_hasText(transaction.notes)) ...<pw.Widget>[
             pw.SizedBox(height: 8),
@@ -330,9 +290,17 @@ class PdfService {
     required List<InboundTransaction> inboundList,
     required List<OutboundTransaction> outboundList,
     required AppSettings settings,
+    InventoryItem? filterItem,
   }) async {
-    final pw.Document document =
-        await _createDocument(AppStrings.dailyReportTitle);
+    final List<ItemStockSummary> summaries =
+        _filterSummaries(stockSummaries, filterItem);
+    final List<InboundTransaction> inbound =
+        _filterInbound(inboundList, filterItem);
+    final List<OutboundTransaction> outbound =
+        _filterOutbound(outboundList, filterItem);
+    final String title = _titleForItem(AppStrings.dailyReportTitle, filterItem);
+
+    final pw.Document document = await _createDocument(title);
     final pw.MemoryImage? logo = await _ensureLogo();
 
     document.addPage(
@@ -347,21 +315,21 @@ class PdfService {
         footer: (pw.Context context) => _pageFooter(context),
         build: (pw.Context context) => <pw.Widget>[
           _reportTitle(
-            AppStrings.dailyReportTitle,
+            title,
             _dateLine(date),
           ),
           _sectionLabel(AppStrings.stockSummarySection),
           pw.SizedBox(height: 4),
-          _stockTable(stockSummaries),
+          _stockTable(summaries),
           pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.inboundSection),
           pw.SizedBox(height: 4),
-          _inboundTable(inboundList, emptyMessage: AppStrings.noDailyInbound),
+          _inboundTable(inbound, emptyMessage: AppStrings.noDailyInbound),
           pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.outboundSection),
           pw.SizedBox(height: 4),
           _outboundTable(
-            outboundList,
+            outbound,
             emptyMessage: AppStrings.noDailyOutbound,
           ),
         ],
@@ -380,8 +348,17 @@ class PdfService {
     required List<InboundTransaction> inboundList,
     required List<OutboundTransaction> outboundList,
     required AppSettings settings,
+    InventoryItem? filterItem,
   }) async {
-    final pw.Document document = await _createDocument(title);
+    final List<ItemStockSummary> summaries =
+        _filterSummaries(stockSummaries, filterItem);
+    final List<InboundTransaction> inbound =
+        _filterInbound(inboundList, filterItem);
+    final List<OutboundTransaction> outbound =
+        _filterOutbound(outboundList, filterItem);
+    final String reportTitle = _titleForItem(title, filterItem);
+
+    final pw.Document document = await _createDocument(reportTitle);
     final pw.MemoryImage? logo = await _ensureLogo();
 
     document.addPage(
@@ -396,27 +373,35 @@ class PdfService {
         footer: (pw.Context context) => _pageFooter(context),
         build: (pw.Context context) => <pw.Widget>[
           _reportTitle(
-            title,
+            reportTitle,
             '${AppStrings.periodLabel}: '
             '${DateFormatter.formatDate(fromDate)} — '
             '${DateFormatter.formatDate(toDate)}',
           ),
+          _sectionLabel(AppStrings.summaryTotalsSection),
+          pw.SizedBox(height: 4),
+          _periodSummaryBoxes(
+            summaries: summaries,
+            inboundList: inbound,
+            outboundList: outbound,
+          ),
+          pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.periodTotalsSection),
           pw.SizedBox(height: 4),
           _periodTotalsTable(
-            stockSummaries: stockSummaries,
-            inboundList: inboundList,
-            outboundList: outboundList,
+            stockSummaries: summaries,
+            inboundList: inbound,
+            outboundList: outbound,
           ),
           pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.inboundSection),
           pw.SizedBox(height: 4),
-          _inboundTable(inboundList, emptyMessage: AppStrings.noPeriodInbound),
+          _inboundTable(inbound, emptyMessage: AppStrings.noPeriodInbound),
           pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.outboundSection),
           pw.SizedBox(height: 4),
           _outboundTable(
-            outboundList,
+            outbound,
             emptyMessage: AppStrings.noPeriodOutbound,
           ),
         ],
@@ -433,9 +418,13 @@ class PdfService {
     required AppSettings settings,
     DateTime? fromDate,
     DateTime? toDate,
+    InventoryItem? filterItem,
   }) async {
-    final pw.Document document =
-        await _createDocument(AppStrings.representativeStatementTitle);
+    final String title = _titleForItem(
+      AppStrings.representativeStatementTitle,
+      filterItem,
+    );
+    final pw.Document document = await _createDocument(title);
     final pw.MemoryImage? logo = await _ensureLogo();
 
     final String periodText = (fromDate == null && toDate == null)
@@ -457,19 +446,18 @@ class PdfService {
         footer: (pw.Context context) => _pageFooter(context),
         build: (pw.Context context) => <pw.Widget>[
           _reportTitle(
-            AppStrings.representativeStatementTitle,
+            title,
             '${AppStrings.periodLabel}: $periodText',
           ),
           _representativeCard(representative),
-          pw.SizedBox(height: 10),
-          _statementTotals(summary),
+          pw.SizedBox(height: 8),
+          _sectionLabel(AppStrings.summaryTotalsSection),
+          pw.SizedBox(height: 4),
+          _statementSummaryBoxes(summary, filterItem),
           pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.statementMovements),
           pw.SizedBox(height: 4),
-          _outboundTable(
-            summary.transactions,
-            emptyMessage: AppStrings.noStatementOutbound,
-          ),
+          ..._statementTables(summary, filterItem),
         ],
       ),
     );
@@ -628,24 +616,32 @@ class PdfService {
       ),
     );
 
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-      children: <pw.Widget>[
-        pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.center,
-          children: <pw.Widget>[
-            arabicColumn,
-            pw.SizedBox(width: 8),
-            centerColumn,
-            pw.SizedBox(width: 8),
-            englishColumn,
-          ],
-        ),
-        pw.SizedBox(height: 6),
-        pw.Container(height: 1.4, color: _primary),
-        pw.SizedBox(height: 2),
-        pw.Container(height: 0.5, color: _accent),
-      ],
+    // إطار محاسبي رسمي حول الترويسة + خطا تمييز سفليان.
+    return pw.Container(
+      padding: const pw.EdgeInsets.fromLTRB(7, 5, 7, 5),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: _primary, width: 0.9),
+        borderRadius: pw.BorderRadius.circular(3),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: <pw.Widget>[
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.center,
+            children: <pw.Widget>[
+              arabicColumn,
+              pw.SizedBox(width: 8),
+              centerColumn,
+              pw.SizedBox(width: 8),
+              englishColumn,
+            ],
+          ),
+          pw.SizedBox(height: 5),
+          pw.Container(height: 1.4, color: _primary),
+          pw.SizedBox(height: 1.5),
+          pw.Container(height: 0.5, color: _accent),
+        ],
+      ),
     );
   }
 
@@ -659,24 +655,38 @@ class PdfService {
   // مكوّنات مشتركة — Shared blocks
   // ---------------------------------------------------------------------------
 
-  pw.Widget _documentTitle(String title) {
+  /// شريط عنوان المستند المحاسبي (محدّد وخلفية ملوّنة خفيفة).
+  pw.Widget _documentTitle(String title, {String? subtitle}) {
     return pw.Container(
       width: double.infinity,
-      margin: const pw.EdgeInsets.only(top: 10, bottom: 8),
+      margin: const pw.EdgeInsets.only(top: 8, bottom: 7),
       padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 8),
       decoration: pw.BoxDecoration(
-        color: _surfaceTint,
-        border: pw.Border.all(color: _border, width: 0.6),
-        borderRadius: pw.BorderRadius.circular(4),
+        color: _labelTint,
+        border: pw.Border.all(color: _primary, width: 0.8),
+        borderRadius: pw.BorderRadius.circular(3),
       ),
-      child: pw.Text(
-        title,
-        textAlign: pw.TextAlign.center,
-        style: pw.TextStyle(
-          fontSize: 13,
-          fontWeight: pw.FontWeight.bold,
-          color: _primary,
-        ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: <pw.Widget>[
+          pw.Text(
+            title,
+            textAlign: pw.TextAlign.center,
+            style: pw.TextStyle(
+              fontSize: 12.5,
+              fontWeight: pw.FontWeight.bold,
+              color: _primary,
+            ),
+          ),
+          if (_hasText(subtitle)) ...<pw.Widget>[
+            pw.SizedBox(height: 1),
+            pw.Text(
+              subtitle!,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(fontSize: 8, color: _textSecondary),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -687,9 +697,9 @@ class PdfService {
       margin: const pw.EdgeInsets.only(bottom: 10),
       padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 10),
       decoration: pw.BoxDecoration(
-        color: _surfaceTint,
-        border: pw.Border.all(color: _border, width: 0.6),
-        borderRadius: pw.BorderRadius.circular(4),
+        color: _labelTint,
+        border: pw.Border.all(color: _primary, width: 0.8),
+        borderRadius: pw.BorderRadius.circular(3),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.center,
@@ -714,32 +724,69 @@ class PdfService {
     );
   }
 
-  /// حقل «عنوان: قيمة» داخل صندوق محدّد.
-  pw.Widget _infoField({required String label, required String value}) {
+  /// شبكة بيانات المستند (مفتاح/قيمة) داخل جدول محاسبي محدّد،
+  /// خانة العنوان بخلفية فاتحة (`#EEF3FA`) والقيمة بخط عريض.
+  pw.Widget _metadataGrid(List<List<String>> pairs) {
+    final List<pw.TableRow> rows = <pw.TableRow>[];
+    for (int i = 0; i < pairs.length; i += 2) {
+      final List<String> first = pairs[i];
+      final List<String>? second = i + 1 < pairs.length ? pairs[i + 1] : null;
+      rows.add(
+        pw.TableRow(
+          children: <pw.Widget>[
+            _metaLabel(first[0]),
+            _metaValue(first[1]),
+            if (second != null) ...<pw.Widget>[
+              _metaLabel(second[0]),
+              _metaValue(second[1]),
+            ] else ...<pw.Widget>[
+              _metaLabel(''),
+              _metaValue(''),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return pw.Table(
+      border: pw.TableBorder.all(color: _border, width: 0.5),
+      columnWidths: const <int, pw.TableColumnWidth>{
+        0: pw.FlexColumnWidth(2),
+        1: pw.FlexColumnWidth(3),
+        2: pw.FlexColumnWidth(2),
+        3: pw.FlexColumnWidth(3),
+      },
+      children: rows,
+    );
+  }
+
+  pw.Widget _metaLabel(String text) {
     return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: _border, width: 0.5),
-        borderRadius: pw.BorderRadius.circular(3),
+      color: _labelTint,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
+      child: pw.Text(
+        text,
+        textAlign: pw.TextAlign.right,
+        style: pw.TextStyle(
+          fontSize: 7.8,
+          fontWeight: pw.FontWeight.bold,
+          color: _textSecondary,
+        ),
       ),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: <pw.Widget>[
-          pw.Text(
-            '$label: ',
-            style: pw.TextStyle(fontSize: 8, color: _textSecondary),
-          ),
-          pw.Expanded(
-            child: pw.Text(
-              value.isEmpty ? '—' : value,
-              style: pw.TextStyle(
-                fontSize: 8.5,
-                fontWeight: pw.FontWeight.bold,
-                color: _textPrimary,
-              ),
-            ),
-          ),
-        ],
+    );
+  }
+
+  pw.Widget _metaValue(String text) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
+      child: pw.Text(
+        text.trim().isEmpty ? '—' : text,
+        textAlign: pw.TextAlign.right,
+        style: pw.TextStyle(
+          fontSize: 8.2,
+          fontWeight: pw.FontWeight.bold,
+          color: _textPrimary,
+        ),
       ),
     );
   }
@@ -892,20 +939,32 @@ class PdfService {
     );
   }
 
+  /// تذييل محاسبي على كل صفحة A4: اسم النظام وتاريخ الطباعة يمينًا،
+  /// ورقم الصفحة يسارًا.
   pw.Widget _pageFooter(pw.Context context) {
     return pw.Container(
       margin: const pw.EdgeInsets.only(top: 8),
+      padding: const pw.EdgeInsets.only(top: 4),
+      decoration: pw.BoxDecoration(
+        border: pw.Border(top: pw.BorderSide(color: _primary, width: 0.6)),
+      ),
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: <pw.Widget>[
           pw.Text(
-            DateFormatter.formatDateTime(DateTime.now()),
-            style: pw.TextStyle(fontSize: 7, color: _textSecondary),
+            '${AppStrings.printedBySystem} | '
+            '${AppStrings.printDateLabel}: '
+            '${DateFormatter.formatDateTime(DateTime.now())}',
+            style: pw.TextStyle(fontSize: 6.8, color: _textSecondary),
           ),
           pw.Text(
             '${AppStrings.pdfPage} ${context.pageNumber} '
             '${AppStrings.pdfOf} ${context.pagesCount}',
-            style: pw.TextStyle(fontSize: 7, color: _textSecondary),
+            style: pw.TextStyle(
+              fontSize: 6.8,
+              fontWeight: pw.FontWeight.bold,
+              color: _primary,
+            ),
           ),
         ],
       ),
@@ -1014,6 +1073,15 @@ class PdfService {
         )
         .toList();
 
+    double total = 0;
+    bool allPetrol = true;
+    for (final InboundTransaction transaction in transactions) {
+      total += _inboundQuantity(transaction);
+      if (!_isPetrolInbound(transaction)) {
+        allPetrol = false;
+      }
+    }
+
     return _rtlTable(
       headers: const <String>[
         AppStrings.dateLabel,
@@ -1027,6 +1095,18 @@ class PdfService {
       rows: rows,
       columnWidths: const <int>[2, 2, 3, 2, 3, 3, 3],
       fontSize: 6.8,
+      rightAligned: true,
+      totalsRow: <String>[
+        AppStrings.totalRow,
+        '',
+        '',
+        allPetrol
+            ? NumberFormatter.liters(total)
+            : '${NumberFormatter.quantity(total)} ${AppStrings.bookUnit}',
+        '',
+        '',
+        '',
+      ],
     );
   }
 
@@ -1052,6 +1132,15 @@ class PdfService {
         )
         .toList();
 
+    double total = 0;
+    bool allPetrol = true;
+    for (final OutboundTransaction transaction in transactions) {
+      total += _outboundQuantity(transaction);
+      if (!_isPetrolOutbound(transaction)) {
+        allPetrol = false;
+      }
+    }
+
     return _rtlTable(
       headers: const <String>[
         AppStrings.dateLabel,
@@ -1065,6 +1154,18 @@ class PdfService {
       rows: rows,
       columnWidths: const <int>[2, 2, 3, 3, 2, 3, 3],
       fontSize: 6.8,
+      rightAligned: true,
+      totalsRow: <String>[
+        AppStrings.totalRow,
+        '',
+        '',
+        '',
+        '',
+        allPetrol
+            ? NumberFormatter.liters(total)
+            : '${NumberFormatter.quantity(total)} ${AppStrings.bookUnit}',
+        '',
+      ],
     );
   }
 
@@ -1090,7 +1191,8 @@ class PdfService {
     required List<List<String>> rows,
     List<int>? columnWidths,
     double fontSize = 7.5,
-    bool lastRowBold = false,
+    List<String>? totalsRow,
+    bool rightAligned = false,
   }) {
     final int columnCount = headers.length;
     final List<int> widths =
@@ -1136,13 +1238,15 @@ class PdfService {
       ),
     ];
 
+    final pw.TextAlign cellAlign =
+        rightAligned ? pw.TextAlign.right : pw.TextAlign.center;
+
     for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       final List<String> row = rows[rowIndex].reversed.toList();
-      final bool isLast = lastRowBold && rowIndex == rows.length - 1;
       tableRows.add(
         pw.TableRow(
           decoration: rowIndex.isOdd
-              ? pw.BoxDecoration(color: _surfaceTint)
+              ? pw.BoxDecoration(color: _zebraTint)
               : null,
           children: row
               .map(
@@ -1153,10 +1257,41 @@ class PdfService {
                   ),
                   child: pw.Text(
                     cell.isEmpty ? '—' : cell,
-                    textAlign: pw.TextAlign.center,
-                    style: isLast
-                        ? cellStyle.copyWith(fontWeight: pw.FontWeight.bold)
-                        : cellStyle,
+                    textAlign: cellAlign,
+                    style: cellStyle,
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      );
+    }
+
+    // صف الإجمالي: خلفية زرقاء فاتحة ونص عريض في آخر الجدول.
+    final List<String>? totals = totalsRow;
+    if (totals != null && totals.length == columnCount) {
+      tableRows.add(
+        pw.TableRow(
+          decoration: pw.BoxDecoration(color: _labelTint),
+          children: totals.reversed
+              .map(
+                (String cell) => pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border(
+                      top: pw.BorderSide(color: _primary, width: 0.8),
+                    ),
+                  ),
+                  child: pw.Text(
+                    cell.isEmpty ? '—' : cell,
+                    textAlign: cellAlign,
+                    style: cellStyle.copyWith(
+                      fontWeight: pw.FontWeight.bold,
+                      color: _primary,
+                    ),
                   ),
                 ),
               )
@@ -1208,8 +1343,30 @@ class PdfService {
     );
   }
 
-  /// إجماليات كشف المندوب في أربعة صناديق.
-  pw.Widget _statementTotals(RepresentativeStatementSummary summary) {
+  /// إجماليات كشف المندوب: أربعة صناديق لجميع الأصناف، أو صندوق واحد
+  /// للصنف المفلتر.
+  pw.Widget _statementSummaryBoxes(
+    RepresentativeStatementSummary summary,
+    InventoryItem? filterItem,
+  ) {
+    if (filterItem != null) {
+      if (filterItem.isPetrol) {
+        return _totalBox(
+          AppStrings.totalLitersRow,
+          NumberFormatter.liters(
+            _petrolLitersIn(summary.transactions, filterItem),
+          ),
+          _warning,
+        );
+      }
+      return _totalBox(
+        AppStrings.totalBooksRow,
+        '${NumberFormatter.count(_booksIn(summary.transactions, filterItem))} '
+        '${AppStrings.bookUnit}',
+        _primary,
+      );
+    }
+
     final List<pw.Widget> boxes = <pw.Widget>[
       _totalBox(
         AppStrings.receiptBooksShort,
@@ -1255,6 +1412,300 @@ class PdfService {
         ),
       ],
     );
+  }
+
+  /// جداول كشف المندوب: جدول واحد للصنف المفلتر، أو جدول لكل صنف
+  /// عند عرض جميع الأصناف.
+  List<pw.Widget> _statementTables(
+    RepresentativeStatementSummary summary,
+    InventoryItem? filterItem,
+  ) {
+    if (filterItem != null) {
+      final List<OutboundTransaction> transactions =
+          _filterOutbound(summary.transactions, filterItem);
+      if (transactions.isEmpty) {
+        return <pw.Widget>[
+          _emptyTableMessage(AppStrings.noStatementOutbound),
+        ];
+      }
+      return <pw.Widget>[
+        _sectionLabel(filterItem.name),
+        pw.SizedBox(height: 4),
+        _statementTableFor(transactions),
+      ];
+    }
+
+    final List<pw.Widget> widgets = <pw.Widget>[];
+    const List<String> codes = <String>[
+      InventoryItem.receiptBooksCode,
+      InventoryItem.invoiceBooksCode,
+      InventoryItem.petrolCode,
+    ];
+    for (final String code in codes) {
+      final List<OutboundTransaction> transactions = summary.transactions
+          .where((OutboundTransaction t) => t.itemCode == code)
+          .toList();
+      if (transactions.isEmpty) {
+        continue;
+      }
+      if (widgets.isNotEmpty) {
+        widgets.add(pw.SizedBox(height: 10));
+      }
+      widgets.add(
+        _sectionLabel(transactions.first.itemName ?? _fallbackItemName(code)),
+      );
+      widgets.add(pw.SizedBox(height: 4));
+      widgets.add(_statementTableFor(transactions));
+    }
+
+    if (widgets.isEmpty) {
+      return <pw.Widget>[
+        _emptyTableMessage(AppStrings.noStatementOutbound),
+      ];
+    }
+    return widgets;
+  }
+
+  pw.Widget _statementTableFor(List<OutboundTransaction> transactions) {
+    final OutboundTransaction first = transactions.first;
+    final bool isPetrol = first.itemCode == InventoryItem.petrolCode ||
+        (first.itemCode == null && first.totalLiters > 0);
+    return isPetrol
+        ? _statementPetrolTable(transactions)
+        : _statementBooksTable(transactions);
+  }
+
+  /// جدول مسحوبات الدفاتر: نطاق الأرقام وعدد الدفاتر.
+  pw.Widget _statementBooksTable(List<OutboundTransaction> transactions) {
+    int totalBooks = 0;
+    final List<List<String>> rows = <List<String>>[];
+    for (int i = 0; i < transactions.length; i++) {
+      final OutboundTransaction transaction = transactions[i];
+      totalBooks += transaction.bookQuantity;
+      rows.add(<String>[
+        '${i + 1}',
+        _dateAndDay(transaction.transactionDate, transaction.dayName),
+        transaction.adminOrderNumber,
+        '${transaction.serialFrom ?? 0}',
+        '${transaction.serialTo ?? 0}',
+        NumberFormatter.count(transaction.bookQuantity),
+        (transaction.notes ?? '').trim(),
+      ]);
+    }
+
+    return _rtlTable(
+      headers: const <String>[
+        AppStrings.serialNumberColumn,
+        AppStrings.dateAndDayColumn,
+        AppStrings.adminOrderNumber,
+        AppStrings.serialFromLabel,
+        AppStrings.serialToLabel,
+        AppStrings.booksCountColumn,
+        AppStrings.notesColumn,
+      ],
+      rows: rows,
+      columnWidths: const <int>[1, 3, 3, 2, 2, 2, 3],
+      fontSize: 6.8,
+      rightAligned: true,
+      totalsRow: <String>[
+        AppStrings.totalBooksRow,
+        '',
+        '',
+        '',
+        '',
+        '${NumberFormatter.count(totalBooks)} ${AppStrings.bookUnit}',
+        '',
+      ],
+    );
+  }
+
+  /// جدول مسحوبات البترول: الكمية باللتر فقط.
+  pw.Widget _statementPetrolTable(List<OutboundTransaction> transactions) {
+    double totalLiters = 0;
+    final List<List<String>> rows = <List<String>>[];
+    for (int i = 0; i < transactions.length; i++) {
+      final OutboundTransaction transaction = transactions[i];
+      totalLiters += transaction.totalLiters;
+      rows.add(<String>[
+        '${i + 1}',
+        _dateAndDay(transaction.transactionDate, transaction.dayName),
+        transaction.adminOrderNumber,
+        NumberFormatter.liters(transaction.totalLiters),
+        transaction.deliveredBy,
+        (transaction.notes ?? '').trim(),
+      ]);
+    }
+
+    return _rtlTable(
+      headers: const <String>[
+        AppStrings.serialNumberColumn,
+        AppStrings.dateAndDayColumn,
+        AppStrings.adminOrderNumber,
+        AppStrings.petrolQuantityLabel,
+        AppStrings.delivererKeeper,
+        AppStrings.notesColumn,
+      ],
+      rows: rows,
+      columnWidths: const <int>[1, 3, 3, 2, 3, 3],
+      fontSize: 6.8,
+      rightAligned: true,
+      totalsRow: <String>[
+        AppStrings.totalLitersRow,
+        '',
+        '',
+        NumberFormatter.liters(totalLiters),
+        '',
+        '',
+      ],
+    );
+  }
+
+  /// صناديق ملخص الفترة: إجمالي الوارد والمنصرف والرصيد الحالي.
+  pw.Widget _periodSummaryBoxes({
+    required List<ItemStockSummary> summaries,
+    required List<InboundTransaction> inboundList,
+    required List<OutboundTransaction> outboundList,
+  }) {
+    double inboundTotal = 0;
+    for (final InboundTransaction transaction in inboundList) {
+      inboundTotal += _inboundQuantity(transaction);
+    }
+    double outboundTotal = 0;
+    for (final OutboundTransaction transaction in outboundList) {
+      outboundTotal += _outboundQuantity(transaction);
+    }
+    double remainingTotal = 0;
+    for (final ItemStockSummary summary in summaries) {
+      remainingTotal += summary.remainingBalance;
+    }
+
+    final String unit = summaries.length == 1
+        ? summaries.first.unit
+        : '';
+
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: <pw.Widget>[
+        pw.Expanded(
+          child: _totalBox(
+            AppStrings.totalInboundColumn,
+            '${NumberFormatter.quantity(inboundTotal)} $unit'.trim(),
+            _success,
+          ),
+        ),
+        pw.SizedBox(width: 6),
+        pw.Expanded(
+          child: _totalBox(
+            AppStrings.totalOutboundColumn,
+            '${NumberFormatter.quantity(outboundTotal)} $unit'.trim(),
+            _warning,
+          ),
+        ),
+        pw.SizedBox(width: 6),
+        pw.Expanded(
+          child: _totalBox(
+            AppStrings.remainingColumn,
+            '${NumberFormatter.quantity(remainingTotal)} $unit'.trim(),
+            _primary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _fallbackItemName(String code) {
+    switch (code) {
+      case InventoryItem.receiptBooksCode:
+        return AppStrings.receiptBooks;
+      case InventoryItem.invoiceBooksCode:
+        return AppStrings.creditInvoiceBooks;
+      default:
+        return AppStrings.petrol;
+    }
+  }
+
+  static String _dateAndDay(DateTime date, String dayName) {
+    return '${DateFormatter.formatDate(date)} - '
+        '${dayName.trim().isEmpty ? DateFormatter.dayName(date) : dayName}';
+  }
+
+  static double _petrolLitersIn(
+    List<OutboundTransaction> transactions,
+    InventoryItem item,
+  ) {
+    double total = 0;
+    for (final OutboundTransaction transaction in transactions) {
+      if (transaction.itemCode == item.code) {
+        total += transaction.totalLiters;
+      }
+    }
+    return total;
+  }
+
+  static int _booksIn(
+    List<OutboundTransaction> transactions,
+    InventoryItem item,
+  ) {
+    int total = 0;
+    for (final OutboundTransaction transaction in transactions) {
+      if (transaction.itemCode == item.code) {
+        total += transaction.bookQuantity;
+      }
+    }
+    return total;
+  }
+
+  // ---------------------------------------------------------------------------
+  // تصفية حسب الصنف — Per-item filtering
+  // ---------------------------------------------------------------------------
+
+  static List<ItemStockSummary> _filterSummaries(
+    List<ItemStockSummary> summaries,
+    InventoryItem? item,
+  ) {
+    if (item == null) {
+      return summaries;
+    }
+    return summaries
+        .where((ItemStockSummary s) => s.itemCode == item.code)
+        .toList();
+  }
+
+  static List<InboundTransaction> _filterInbound(
+    List<InboundTransaction> transactions,
+    InventoryItem? item,
+  ) {
+    if (item == null) {
+      return transactions;
+    }
+    return transactions
+        .where(
+          (InboundTransaction t) =>
+              t.itemCode == item.code ||
+              (t.itemCode == null && t.itemId == item.id),
+        )
+        .toList();
+  }
+
+  static List<OutboundTransaction> _filterOutbound(
+    List<OutboundTransaction> transactions,
+    InventoryItem? item,
+  ) {
+    if (item == null) {
+      return transactions;
+    }
+    return transactions
+        .where(
+          (OutboundTransaction t) =>
+              t.itemCode == item.code ||
+              (t.itemCode == null && t.itemId == item.id),
+        )
+        .toList();
+  }
+
+  /// يضيف اسم الصنف إلى عنوان التقرير عند التصفية.
+  static String _titleForItem(String title, InventoryItem? item) {
+    return item == null ? title : '$title - ${item.name}';
   }
 
   pw.Widget _totalBox(String label, String value, PdfColor color) {

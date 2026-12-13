@@ -359,4 +359,27 @@ class AppStrings {
       'لا توجد حركات مطابقة للفلاتر الحالية.';
   static const String signedDocument = 'موقّع';
   static const String filtersTitle = 'الفلاتر';
+
+  // ---------------------------------------------------------------------------
+  // المرحلة التاسعة (Phase 9 — accounting PDF, per-item filters, Arabic names)
+  // ---------------------------------------------------------------------------
+
+  // فلاتر الأصناف (Per-item filters)
+  static const String itemFilterLabel = 'تصفية حسب الصنف';
+  static const String allItemsOption = 'جميع الأصناف';
+  static const String statementItemFilter = 'عرض الكشف حسب الصنف';
+
+  // جداول PDF المحاسبية (Accounting PDF tables)
+  static const String totalRow = 'الإجمالي';
+  static const String totalBooksRow = 'إجمالي الدفاتر';
+  static const String totalLitersRow = 'إجمالي اللترات';
+  static const String serialNumberColumn = 'م';
+  static const String dateAndDayColumn = 'التاريخ واليوم';
+  static const String booksCountColumn = 'عدد الدفاتر';
+  static const String summaryTotalsSection = 'ملخص الفترة';
+
+  // تذييل المستند (Page footer)
+  static const String printedBySystem =
+      'طُبع بواسطة نظام مخزن مصنع رواء';
+  static const String printDateLabel = 'تاريخ الطباعة';
 }

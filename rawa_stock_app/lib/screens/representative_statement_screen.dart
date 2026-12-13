@@ -6,11 +6,13 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
+import '../core/utils/pdf_filename_helper.dart';
 import '../models/app_settings_model.dart';
 import '../models/item_model.dart';
 import '../models/outbound_transaction_model.dart';
 import '../models/representative_model.dart';
 import '../models/representative_statement_summary.dart';
+import '../providers/inventory_provider.dart';
 import '../providers/representative_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/pdf_service.dart';
@@ -40,6 +42,43 @@ class _RepresentativeStatementScreenState
   DateTimeRange? _range;
   bool _isLoading = true;
 
+  /// الصنف المعروض (null = جميع الأصناف).
+  InventoryItem? _filterItem;
+
+  /// الحركات الظاهرة بعد تصفية الصنف.
+  List<OutboundTransaction> get _visibleTransactions {
+    final InventoryItem? item = _filterItem;
+    if (item == null) {
+      return _summary.transactions;
+    }
+    return _summary.transactions
+        .where((OutboundTransaction t) => t.itemCode == item.code)
+        .toList();
+  }
+
+  int get _receiptBooksTotal => _sumBooks(InventoryItem.receiptBooksCode);
+  int get _invoiceBooksTotal => _sumBooks(InventoryItem.invoiceBooksCode);
+
+  int _sumBooks(String code) {
+    int total = 0;
+    for (final OutboundTransaction transaction in _visibleTransactions) {
+      if (transaction.itemCode == code) {
+        total += transaction.bookQuantity;
+      }
+    }
+    return total;
+  }
+
+  double get _petrolLitersTotal {
+    double total = 0;
+    for (final OutboundTransaction transaction in _visibleTransactions) {
+      if (transaction.itemCode == InventoryItem.petrolCode) {
+        total += transaction.totalLiters;
+      }
+    }
+    return total;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -58,15 +97,15 @@ class _RepresentativeStatementScreenState
 
     setState(() => _isLoading = true);
 
-    final RepresentativeStatementSummary summary =
-        await context.read<RepresentativeProvider>().getRepresentativeStatement(
-              id,
-              fromDate: _range == null
-                  ? null
-                  : DateFormatter.startOfDay(_range!.start),
-              toDate:
-                  _range == null ? null : DateFormatter.endOfDay(_range!.end),
-            );
+    final RepresentativeStatementSummary summary = await context
+        .read<RepresentativeProvider>()
+        .getRepresentativeStatement(
+          id,
+          fromDate: _range == null
+              ? null
+              : DateFormatter.startOfDay(_range!.start),
+          toDate: _range == null ? null : DateFormatter.endOfDay(_range!.end),
+        );
 
     if (!mounted) {
       return;
@@ -103,12 +142,17 @@ class _RepresentativeStatementScreenState
   Future<void> _exportPdf() async {
     final AppSettings settings = context.read<SettingsProvider>().settings;
     final RepresentativeStatementSummary summary = _summary;
+    final InventoryItem? filterItem = _filterItem;
 
     await openPdfPreviewScreen(
       context,
-      title: AppStrings.representativeStatementTitle,
-      fileName: 'statement_${widget.representative.id}_'
-          '${PdfService.fileStamp(DateTime.now())}.pdf',
+      title: filterItem == null
+          ? AppStrings.representativeStatementTitle
+          : '${AppStrings.representativeStatementTitle} - ${filterItem.name}',
+      fileName: PdfFilenameHelper.representativeStatement(
+        repName: widget.representative.name,
+        itemName: filterItem?.name,
+      ),
       pageFormat: PdfPageFormat.a4,
       buildPdf: () => PdfService.instance.generateRepresentativeStatementPdf(
         representative: widget.representative,
@@ -116,6 +160,7 @@ class _RepresentativeStatementScreenState
         settings: settings,
         fromDate: _range?.start,
         toDate: _range?.end,
+        filterItem: filterItem,
       ),
     );
   }
@@ -131,6 +176,7 @@ class _RepresentativeStatementScreenState
           padding: const EdgeInsets.only(top: 8, bottom: 28),
           children: <Widget>[
             _RepresentativeHeader(representative: widget.representative),
+            _buildItemFilter(context.watch<InventoryProvider>().items),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: _buildRangeFilter(context),
@@ -156,6 +202,31 @@ class _RepresentativeStatementScreenState
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// شرائح اختيار الصنف: جميع الأصناف + العناصر الثلاثة.
+  Widget _buildItemFilter(List<InventoryItem> items) {
+    final List<InventoryItem?> options = <InventoryItem?>[null, ...items];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: options.map((InventoryItem? item) {
+          final String code = item?.code ?? 'all';
+          return ChoiceChip(
+            key: Key('statement-item-$code'),
+            label: Text(
+              item?.name ?? AppStrings.allItemsOption,
+              style: const TextStyle(fontSize: 11.5),
+            ),
+            selected: _filterItem?.code == item?.code,
+            onSelected: (_) => setState(() => _filterItem = item),
+          );
+        }).toList(),
       ),
     );
   }
@@ -188,9 +259,9 @@ class _RepresentativeStatementScreenState
                         _range == null
                             ? 'كل الفترات (اضغط لاختيار فترة)'
                             : '${AppStrings.fromDate}: '
-                                '${DateFormatter.formatDate(_range!.start)} '
-                                '— ${AppStrings.toDate}: '
-                                '${DateFormatter.formatDate(_range!.end)}',
+                                  '${DateFormatter.formatDate(_range!.start)} '
+                                  '— ${AppStrings.toDate}: '
+                                  '${DateFormatter.formatDate(_range!.end)}',
                         maxLines: 2,
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -216,87 +287,96 @@ class _RepresentativeStatementScreenState
   }
 
   Widget _buildSummaryCards() {
+    final InventoryItem? filter = _filterItem;
+    final bool showBooks = filter == null || !filter.isPetrol;
+    final bool showPetrol = filter == null || filter.isPetrol;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(
-                child: _StatCard(
-                  title: AppStrings.receiptBooks,
-                  value: NumberFormatter.count(_summary.totalReceiptBooks),
-                  unit: AppStrings.bookUnit,
-                  icon: Icons.receipt_long_outlined,
-                ),
+        if (showBooks)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: _StatCard(
+                      title: AppStrings.receiptBooks,
+                      value: NumberFormatter.count(_receiptBooksTotal),
+                      unit: AppStrings.bookUnit,
+                      icon: Icons.receipt_long_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _StatCard(
+                      title: AppStrings.creditInvoiceBooks,
+                      value: NumberFormatter.count(_invoiceBooksTotal),
+                      unit: AppStrings.bookUnit,
+                      icon: Icons.request_quote_outlined,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _StatCard(
-                  title: AppStrings.creditInvoiceBooks,
-                  value: NumberFormatter.count(_summary.totalInvoiceBooks),
-                  unit: AppStrings.bookUnit,
-                  icon: Icons.request_quote_outlined,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.local_gas_station_outlined,
-                        color: AppColors.primary,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        AppStrings.petrol,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      NumberFormatter.liters(_summary.totalPetrolLiters),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
             ),
           ),
-        ),
+        if (showPetrol)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.local_gas_station_outlined,
+                          color: AppColors.primary,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          AppStrings.petrol,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        NumberFormatter.liters(_petrolLitersTotal),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
 
   List<Widget> _buildTransactionList() {
-    if (_summary.isEmpty) {
+    final List<OutboundTransaction> visible = _visibleTransactions;
+    if (visible.isEmpty) {
       return <Widget>[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
@@ -322,9 +402,11 @@ class _RepresentativeStatementScreenState
       ];
     }
 
-    return _summary.transactions
-        .map((OutboundTransaction transaction) =>
-            _TransactionCard(transaction: transaction))
+    return visible
+        .map(
+          (OutboundTransaction transaction) =>
+              _TransactionCard(transaction: transaction),
+        )
         .toList();
   }
 }
@@ -431,10 +513,7 @@ class _InlineInfo extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           text,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
       ],
     );

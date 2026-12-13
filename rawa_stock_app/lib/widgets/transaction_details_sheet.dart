@@ -8,6 +8,7 @@ import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
 import '../core/utils/number_formatter.dart';
+import '../core/utils/pdf_filename_helper.dart';
 import '../models/inbound_transaction_model.dart';
 import '../models/outbound_transaction_model.dart';
 import '../providers/settings_provider.dart';
@@ -29,9 +30,10 @@ Future<void> showInboundDetailsSheet(
     onPrintPdf: (BuildContext sheetContext) => openPdfPreviewScreen(
       sheetContext,
       title: AppStrings.inboundVoucherTitle,
-      fileName:
-          'inbound_voucher_${PdfService.fileStamp(transaction.transactionDate)}'
-          '.pdf',
+      fileName: PdfFilenameHelper.inboundVoucher(
+        itemName: transaction.itemName ?? AppStrings.receiptBooks,
+        date: transaction.transactionDate,
+      ),
       pageFormat: PdfPageFormat.a5,
       buildPdf: () => PdfService.instance.generateInboundVoucherPdf(
         transaction: transaction,
@@ -56,9 +58,11 @@ Future<void> showOutboundDetailsSheet(
     onPrintPdf: (BuildContext sheetContext) => openPdfPreviewScreen(
       sheetContext,
       title: AppStrings.outboundVoucherTitle,
-      fileName:
-          'outbound_voucher_${PdfService.fileStamp(transaction.transactionDate)}'
-          '.pdf',
+      fileName: PdfFilenameHelper.outboundVoucher(
+        itemName: transaction.itemName ?? AppStrings.receiptBooks,
+        repName: transaction.representativeNameSnapshot,
+        date: transaction.transactionDate,
+      ),
       pageFormat: PdfPageFormat.a5,
       buildPdf: () => PdfService.instance.generateOutboundVoucherPdf(
         transaction: transaction,

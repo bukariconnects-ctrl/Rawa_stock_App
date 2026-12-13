@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_strings.dart';
 import '../core/utils/date_formatter.dart';
+import '../core/utils/pdf_filename_helper.dart';
 import '../models/app_settings_model.dart';
 import '../models/inbound_transaction_model.dart';
+import '../models/item_model.dart';
 import '../models/outbound_transaction_model.dart';
 import '../models/representative_model.dart';
 import '../models/representative_statement_summary.dart';
@@ -45,6 +47,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
   DateTime? _statementFrom;
   DateTime? _statementTo;
 
+  // تصفية كل تقرير حسب صنف واحد (null = جميع الأصناف).
+  InventoryItem? _dailyItem;
+  InventoryItem? _periodItem;
+  InventoryItem? _statementItem;
+
   @override
   void initState() {
     super.initState();
@@ -77,16 +84,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
     await openPdfPreviewScreen(
       context,
       title: AppStrings.dailyReportSection,
-      fileName: 'daily_report_${PdfService.fileStamp(_dailyDate)}.pdf',
+      fileName: PdfFilenameHelper.dailyReport(
+        itemName: _dailyItem?.name,
+        date: _dailyDate,
+      ),
       pageFormat: PdfPageFormat.a4,
       buildPdf: () async {
         final DateTime from = DateFormatter.startOfDay(_dailyDate);
         final DateTime to = DateFormatter.endOfDay(_dailyDate);
 
-        final List<InboundTransaction> inbound =
-            await inventory.fetchInboundHistory(fromDate: from, toDate: to);
-        final List<OutboundTransaction> outbound =
-            await inventory.fetchOutboundHistory(fromDate: from, toDate: to);
+        final List<InboundTransaction> inbound = await inventory
+            .fetchInboundHistory(fromDate: from, toDate: to, itemId: _dailyItem?.id);
+        final List<OutboundTransaction> outbound = await inventory
+            .fetchOutboundHistory(fromDate: from, toDate: to, itemId: _dailyItem?.id);
 
         return _pdfService.generateDailyReportPdf(
           date: _dailyDate,
@@ -95,6 +105,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           inboundList: inbound,
           outboundList: outbound,
           settings: settings,
+          filterItem: _dailyItem,
         );
       },
     );
@@ -129,14 +140,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
     await openPdfPreviewScreen(
       context,
       title: AppStrings.monthlyReportSection,
-      fileName: 'period_report_${PdfService.fileStamp(from)}'
-          '_${PdfService.fileStamp(to)}.pdf',
+      fileName: _useCustomRange
+          ? PdfFilenameHelper.periodReport(
+              itemName: _periodItem?.name,
+              fromDate: from,
+              toDate: to,
+            )
+          : PdfFilenameHelper.monthlyReport(
+              itemName: _periodItem?.name,
+              year: _year,
+              month: _month,
+            ),
       pageFormat: PdfPageFormat.a4,
       buildPdf: () async {
-        final List<InboundTransaction> inbound =
-            await inventory.fetchInboundHistory(fromDate: from, toDate: to);
-        final List<OutboundTransaction> outbound =
-            await inventory.fetchOutboundHistory(fromDate: from, toDate: to);
+        final List<InboundTransaction> inbound = await inventory
+            .fetchInboundHistory(fromDate: from, toDate: to, itemId: _periodItem?.id);
+        final List<OutboundTransaction> outbound = await inventory
+            .fetchOutboundHistory(fromDate: from, toDate: to, itemId: _periodItem?.id);
 
         return _pdfService.generatePeriodReportPdf(
           title: reportTitle,
@@ -146,6 +166,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           inboundList: inbound,
           outboundList: outbound,
           settings: settings,
+          filterItem: _periodItem,
         );
       },
     );
@@ -165,8 +186,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     await openPdfPreviewScreen(
       context,
       title: AppStrings.statementReportSection,
-      fileName: 'statement_${representative.id}_'
-          '${PdfService.fileStamp(DateTime.now())}.pdf',
+      fileName: PdfFilenameHelper.representativeStatement(
+        repName: representative.name,
+        itemName: _statementItem?.name,
+      ),
       pageFormat: PdfPageFormat.a4,
       buildPdf: () async {
         final RepresentativeStatementSummary summary =
@@ -186,6 +209,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           settings: settings,
           fromDate: _statementFrom,
           toDate: _statementTo,
+          filterItem: _statementItem,
         );
       },
     );
@@ -289,6 +313,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
       title: AppStrings.dailyReportSection,
       hint: AppStrings.dailyReportHint,
       children: <Widget>[
+        _ItemFilterField(
+          key: const Key('daily-report-item'),
+          items: context.watch<InventoryProvider>().items,
+          value: _dailyItem,
+          onChanged: (InventoryItem? value) =>
+              setState(() => _dailyItem = value),
+        ),
+        const SizedBox(height: 12),
         _DateTile(
           key: const Key('daily-report-date'),
           label: AppStrings.reportDateLabel,
@@ -320,6 +352,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
       title: AppStrings.monthlyReportSection,
       hint: AppStrings.monthlyReportHint,
       children: <Widget>[
+        _ItemFilterField(
+          key: const Key('period-report-item'),
+          items: context.watch<InventoryProvider>().items,
+          value: _periodItem,
+          onChanged: (InventoryItem? value) =>
+              setState(() => _periodItem = value),
+        ),
+        const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -465,6 +505,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 setState(() => _selectedRepresentative = value),
           ),
         const SizedBox(height: 10),
+        _ItemFilterField(
+          key: const Key('statement-report-item'),
+          items: context.watch<InventoryProvider>().items,
+          value: _statementItem,
+          onChanged: (InventoryItem? value) =>
+              setState(() => _statementItem = value),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: <Widget>[
             Expanded(
@@ -501,6 +549,63 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// قائمة اختيار صنف واحد للتقارير (null = جميع الأصناف).
+class _ItemFilterField extends StatelessWidget {
+  const _ItemFilterField({
+    super.key,
+    required this.items,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<InventoryItem> items;
+  final InventoryItem? value;
+  final ValueChanged<InventoryItem?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<String>(
+      isExpanded: true,
+      value: value?.code,
+      decoration: const InputDecoration(
+        labelText: AppStrings.itemFilterLabel,
+        prefixIcon: Icon(Icons.filter_alt_outlined),
+      ),
+      items: <DropdownMenuItem<String>>[
+        const DropdownMenuItem<String>(
+          value: null,
+          child: Text(
+            AppStrings.allItemsOption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        for (final InventoryItem item in items)
+          DropdownMenuItem<String>(
+            value: item.code,
+            child: Text(
+              item.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (String? code) {
+        if (code == null) {
+          onChanged(null);
+          return;
+        }
+        for (final InventoryItem item in items) {
+          if (item.code == code) {
+            onChanged(item);
+            return;
+          }
+        }
+      },
     );
   }
 }

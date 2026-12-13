@@ -10,11 +10,15 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:rawa_stock_app/core/constants/app_strings.dart';
+import 'package:rawa_stock_app/core/theme/app_theme.dart';
 import 'package:rawa_stock_app/database/database_helper.dart';
 import 'package:rawa_stock_app/main.dart';
 import 'package:rawa_stock_app/models/app_settings_model.dart';
 import 'package:rawa_stock_app/models/representative_model.dart';
+import 'package:rawa_stock_app/models/representative_statement_summary.dart';
+import 'package:rawa_stock_app/screens/representative_statement_screen.dart';
 import 'package:rawa_stock_app/providers/inventory_provider.dart';
 import 'package:rawa_stock_app/providers/representative_provider.dart';
 import 'package:rawa_stock_app/providers/settings_provider.dart';
@@ -55,6 +59,15 @@ class _MemoryRepresentativeProvider extends RepresentativeProvider {
     _items.add(created);
     notifyListeners();
     return created;
+  }
+
+  @override
+  Future<RepresentativeStatementSummary> getRepresentativeStatement(
+    int representativeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) async {
+    return const RepresentativeStatementSummary();
   }
 }
 
@@ -204,6 +217,51 @@ void main() {
     expect(representatives.allRepresentatives.first.name, 'مندوب اختبار');
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('مندوب اختبار'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('كشف المندوب يعرض شرائح تصفية الأصناف في RTL',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final Representative representative = Representative(
+      id: 1,
+      name: 'مندوب الفلترة',
+      createdAt: DateTime(2026, 1, 1),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: <ChangeNotifierProvider<ChangeNotifier>>[
+          ChangeNotifierProvider<InventoryProvider>.value(
+            value: inventoryProvider,
+          ),
+          ChangeNotifierProvider<RepresentativeProvider>.value(
+            value: _MemoryRepresentativeProvider(),
+          ),
+          ChangeNotifierProvider<SettingsProvider>.value(
+            value: _MemorySettingsProvider(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (BuildContext context, Widget? child) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: RepresentativeStatementScreen(
+            representative: representative,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('statement-item-all')), findsOneWidget);
+    expect(find.byKey(const Key('statement-item-petrol')), findsOneWidget);
+    expect(find.text(AppStrings.allItemsOption), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

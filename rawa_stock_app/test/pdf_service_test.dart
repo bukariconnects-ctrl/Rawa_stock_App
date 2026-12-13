@@ -328,5 +328,89 @@ void main() {
       );
       expectValidPdf(bytes);
     });
+
+    test('كشف المندوب مفلترًا بدفاتر سندات القبض', () async {
+      final Uint8List bytes = await service.generateRepresentativeStatementPdf(
+        representative: _representative(),
+        summary: _statement(),
+        settings: settings,
+        filterItem: _receiptItem,
+      );
+      expectValidPdf(bytes);
+    });
+
+    test('كشف المندوب مفلترًا بدفاتر فواتير الآجل', () async {
+      final Uint8List bytes = await service.generateRepresentativeStatementPdf(
+        representative: _representative(),
+        summary: _statement(),
+        settings: settings,
+        filterItem: _invoiceItem,
+      );
+      expectValidPdf(bytes);
+    });
+
+    test('كشف المندوب مفلترًا بالبترول', () async {
+      final Uint8List bytes = await service.generateRepresentativeStatementPdf(
+        representative: _representative(),
+        summary: _statement(),
+        settings: settings,
+        filterItem: _petrolItem,
+      );
+      expectValidPdf(bytes);
+    });
+
+    test('كشف المندوب لجميع الأصناف (بدون فلتر)', () async {
+      final Uint8List bytes = await service.generateRepresentativeStatementPdf(
+        representative: _representative(),
+        summary: _statement(),
+        settings: settings,
+        filterItem: null,
+      );
+      expectValidPdf(bytes);
+    });
+
+    test('التقرير اليومي مفلترًا بكل صنف', () async {
+      for (final InventoryItem? item in <InventoryItem?>[
+        null,
+        _receiptItem,
+        _petrolItem,
+      ]) {
+        final Uint8List bytes = await service.generateDailyReportPdf(
+          date: DateTime(2026, 12, 9),
+          stockSummaries: _summaries,
+          petrolDetail: _petrolDetail,
+          inboundList: <InboundTransaction>[_inboundBooks(), _inboundPetrol()],
+          outboundList: <OutboundTransaction>[
+            _outboundBooks(),
+            _outboundPetrol(),
+          ],
+          settings: settings,
+          filterItem: item,
+        );
+        expectValidPdf(bytes);
+      }
+    });
+
+    test('تقرير الفترة مفلترًا بدفاتر القبض وبالبترول', () async {
+      for (final InventoryItem item in <InventoryItem>[
+        _receiptItem,
+        _petrolItem,
+      ]) {
+        final Uint8List bytes = await service.generatePeriodReportPdf(
+          title: AppStrings.monthlyReportTitle,
+          fromDate: DateTime(2026, 12, 1),
+          toDate: DateTime(2026, 12, 31),
+          stockSummaries: _summaries,
+          inboundList: <InboundTransaction>[_inboundBooks(), _inboundPetrol()],
+          outboundList: <OutboundTransaction>[
+            _outboundBooks(),
+            _outboundPetrol(),
+          ],
+          settings: settings,
+          filterItem: item,
+        );
+        expectValidPdf(bytes);
+      }
+    });
   });
 }
