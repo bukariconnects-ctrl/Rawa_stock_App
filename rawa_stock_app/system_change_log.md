@@ -819,3 +819,88 @@ test/
 - تحتاج تجربة على جهاز فعلي: مشاركة نسخة احتياطية عبر واتساب، حفظها في
   الجهاز، واستعادتها، وطباعة سند A5 وتقرير A4.
 - لم يُفتح التطبيق بصريًا في أي مرحلة؛ لا تحقّق بصري حتى الآن.
+---
+
+## [المرحلة 8] — 2026-12-13 — تحويل البترول إلى لترات فقط (إزالة workflow دبب 20/15)
+
+### 1. الهدف — Goal
+
+إدخال وصرف وعرض البترول **باللترات مباشرة** في كل أنحاء النظام (الواجهات،
+الأرصدة، كشف المندوب، وتقارير PDF) مع إزالة أي مرجع ظاهر إلى دبب 20 لترًا أو
+15 لترًا أو اللترات المباشرة. حُفظ توافق قاعدة البيانات مع المخطط v1.
+
+### 2. التغييرات — Changes
+
+**طبقة البيانات والنماذج**
+
+- `lib/database/database_helper.dart`:
+  - `insertInbound` للبترول يتحقق من `totalLiters > 0` (يرمي `ArgumentError`
+    برسالة عربية) ويخزّن `totalLiters` كما هو مع تصفير `cans_20l` و`cans_15l`.
+  - `validatePetrolOutbound` صار يستقبل `required double liters` فقط ويتحقق من
+    `liters > 0` ومن عدم تجاوز الرصيد المتاح.
+  - `insertOutbound` للبترول يتحقق من `totalLiters` داخل المعاملة ويخزّنه مع
+    تصفير `cans_20l` و`cans_15l` و`loose_liters`.
+  - `getPetrolStockDetail` صار يجمع `total_liters` فقط.
+  - حُذفت `_calculatePetrolLiters` (لم تعد مستخدمة).
+  - **لم يتغير المخطط**: الأعمدة `cans_20l` و`cans_15l` و`loose_liters` باقية
+    بقيم افتراضية 0.
+- `lib/models/item_model.dart`: حُذف ثابتا سعة الدبة `can20Liters`/`can15Liters`.
+- `lib/models/stock_summary_model.dart`: `PetrolStockDetail` صار ثلاث قيم فقط:
+  `totalInboundLiters`، `totalOutboundLiters`، `remainingLiters`.
+- `lib/models/representative_statement_summary.dart`: حُذفت حقول الدبب واللترات
+  المباشرة، وبقي `totalPetrolLiters`.
+- `lib/models/inbound_transaction_model.dart` و`outbound_transaction_model.dart`:
+  الحقول القديمة (`cans20L`، `cans15L`، `looseLiters`) باقية للتوافق مع قاعدة
+  البيانات، وصارت موثّقة كأعمدة قديمة تُخزَّن 0 دائمًا.
+
+**المزوّدات**
+
+- `lib/providers/inventory_provider.dart`: `validatePetrolOutbound({required
+  double liters})` يمرّر اللترات إلى `DatabaseHelper`.
+- `lib/providers/representative_provider.dart`: حساب الكشف يجمع
+  `totalPetrolLiters` فقط.
+
+**الواجهات والـPDF والنصوص**
+
+- `lib/screens/inbound_form_screen.dart`: حقل واحد «الكمية (باللتر)»
+  (مفتاح `inbound-liters`) يقبل الكسور ويرفض الصفر، بلا مربع إجمالي.
+- `lib/screens/outbound_form_screen.dart`: حقل واحد «الكمية المصروفة (باللتر)»
+  (مفتاح `outbound-liters`) مع تحقق حيّ أخضر/أحمر عبر المزوّد.
+- `lib/screens/dashboard_screen.dart`: بطاقة البترول بلا سطور تفصيل (اللترات
+  تظهر في البطاقة نفسها).
+- `lib/widgets/transaction_details_sheet.dart`: سطر واحد للبترول «الكمية (لتر)».
+- `lib/screens/representative_statement_screen.dart`: حُذفت شرائح الدبب/اللترات
+  من بطاقة البترول ومن بطاقات الحركات.
+- `lib/services/pdf_service.dart`: قسائم الوارد/المنصرف A5 تعرض للبترول صفًا
+  واحدًا «الكمية (لتر)»، وحُذفت سطور «تفصيل البترول» من التقارير A4
+  (`_stockTable` لم تعد تستقبل `petrolDetail`).
+- `lib/core/constants/app_strings.dart`: حُذفت نصوص الدبب واللترات المباشرة،
+  وأُضيفت `petrolLitersLabel` و`issuedPetrolLitersLabel` و`petrolQuantityLabel`،
+  وأُعيدت صياغة `petrolTotalPositive`.
+- `lib/core/utils/number_formatter.dart`: حُذف `NumberFormatter.cans`.
+
+### 3. الاختبارات — Tests
+
+- `test/database_test.dart`: وارد بترول 62.5 لترًا يخزّن اللترات ويصفّر الدبب،
+  رفض الوارد بصفر (ArgumentError)، صرف 62 لترًا وحساب المتبقي، ورفض تجاوز
+  الرصيد دون تغيير الأرصدة.
+- `test/providers_test.dart`: وارد بترول 90.5 لترًا، صرف 62.5 لترًا مع المتبقي
+  137.5، رفض الصرف الزائد، وكشف المندوب باللترات فقط.
+- `test/inbound_outbound_screens_test.dart`: حقل اللتر الواحد للوارد (85) والصرف
+  (62.5)، ورفض الوارد بصفر، ورفض الصرف الزائد.
+- `test/pdf_service_test.dart`: تحديث بيانات البترول التجريبية إلى اللترات فقط.
+
+### 4. نتائج التحقق — Verification
+
+| الأمر | النتيجة |
+| --- | --- |
+| `flutter analyze` | ✅ **No issues found!** (0 أخطاء / 0 تحذيرات) |
+| `flutter test` | ✅ **All tests passed!** (81 اختبارًا) |
+
+### 5. التحقق من النطاق — Scope Verification
+
+- ✅ لا يوجد أي نص ظاهر في الواجهة أو PDF يذكر «دبب 20/15» أو «لترات مباشرة».
+- ✅ مخطط SQLite v1 كما هو، فلا تتعطل الملفات والنسخ الاحتياطية القديمة.
+- ✅ لم يُنفَّذ أي عمل من المرحلة 9 (إعادة تصميم PDF المحاسبي، فلاتر أصناف
+  التقارير، أسماء ملفات PDF عربية).
+- ⚠️ لم يُفتح التطبيق بصريًا؛ يلزم فحص شاشتي الوارد والمنصرف على جهاز فعلي.

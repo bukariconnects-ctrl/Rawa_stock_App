@@ -122,8 +122,7 @@ class _MemoryInventoryProvider extends InventoryProvider {
   Future<int?> recordInbound(InboundTransaction transaction) async {
     final InventoryItem item = _itemById(transaction.itemId);
     if (item.isPetrol) {
-      petrolBalance += (transaction.cans20L * InventoryItem.can20Liters) +
-          (transaction.cans15L * InventoryItem.can15Liters);
+      petrolBalance += transaction.totalLiters;
     } else if (item.code == InventoryItem.receiptBooksCode) {
       receiptBooksBalance += transaction.bookQuantity;
     } else {
@@ -185,13 +184,9 @@ class _MemoryInventoryProvider extends InventoryProvider {
 
   @override
   Future<StockValidationResult> validatePetrolOutbound({
-    required int cans20L,
-    required int cans15L,
-    required double looseLiters,
+    required double liters,
   }) async {
-    final double total = (cans20L * InventoryItem.can20Liters) +
-        (cans15L * InventoryItem.can15Liters) +
-        looseLiters;
+    final double total = liters;
     if (total <= 0) {
       return StockValidationResult.invalid(
         'يجب إدخال كمية بترول أكبر من صفر.',
@@ -218,9 +213,7 @@ class _MemoryInventoryProvider extends InventoryProvider {
     final InventoryItem item = _itemById(transaction.itemId);
     if (item.isPetrol) {
       final StockValidationResult result = await validatePetrolOutbound(
-        cans20L: transaction.cans20L,
-        cans15L: transaction.cans15L,
-        looseLiters: transaction.looseLiters,
+        liters: transaction.totalLiters,
       );
       if (!result.isValid) {
         _error = result.errorMessage;
@@ -382,18 +375,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('وارد البترول: حساب الإجمالي الحيّ 85 لترًا وحفظه',
+  testWidgets('وارد البترول: 85 لترًا في حقل واحد وحفظه',
       (WidgetTester tester) async {
     final _MemoryInventoryProvider inventory =
         _MemoryInventoryProvider(petrolBalance: 100);
     await pumpScreen(tester, const InboundFormScreen(), inventory: inventory);
 
     await tapAndPump(tester, const Key('item-option-petrol'));
-    await enterAndPump(tester, const Key('inbound-cans20'), '2');
-    await enterAndPump(tester, const Key('inbound-cans15'), '3');
-
-    // 2×20 + 3×15 = 85 لترًا.
-    expect(find.text('85 لتر'), findsOneWidget);
+    await enterAndPump(tester, const Key('inbound-liters'), '85');
 
     await enterAndPump(
       tester,
@@ -405,6 +394,28 @@ void main() {
     expect(find.text(AppStrings.inboundSaved), findsOneWidget);
     expect(inventory.petrolBalance, 185);
     expect(inventory.lastInbound?.totalLiters, 85);
+    expect(inventory.lastInbound?.cans20L, 0);
+    expect(inventory.lastInbound?.cans15L, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('وارد البترول: رفض كمية صفر', (WidgetTester tester) async {
+    final _MemoryInventoryProvider inventory =
+        _MemoryInventoryProvider(petrolBalance: 100);
+    await pumpScreen(tester, const InboundFormScreen(), inventory: inventory);
+
+    await tapAndPump(tester, const Key('item-option-petrol'));
+    await enterAndPump(tester, const Key('inbound-liters'), '0');
+    await enterAndPump(
+      tester,
+      const Key('inbound-delivered-by'),
+      'إدارة المخزن',
+    );
+    await tapAndPump(tester, const Key('inbound-submit'));
+
+    expect(find.text(AppStrings.petrolTotalPositive), findsWidgets);
+    expect(find.text(AppStrings.inboundSaved), findsNothing);
+    expect(inventory.lastInbound, isNull);
     expect(tester.takeException(), isNull);
   });
 
@@ -491,7 +502,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('منصرف البترول: 62 لترًا (2×20 + 1×15 + 7) وخصمها من الرصيد',
+  testWidgets('منصرف البترول: 62.5 لترًا في حقل واحد وخصمها من الرصيد',
       (WidgetTester tester) async {
     final _MemoryInventoryProvider inventory =
         _MemoryInventoryProvider(petrolBalance: 100);
@@ -508,12 +519,10 @@ void main() {
     );
 
     await tapAndPump(tester, const Key('item-option-petrol'));
-    await enterAndPump(tester, const Key('outbound-cans20'), '2');
-    await enterAndPump(tester, const Key('outbound-cans15'), '1');
-    await enterAndPump(tester, const Key('outbound-loose-liters'), '7');
+    await enterAndPump(tester, const Key('outbound-liters'), '62.5');
 
-    expect(find.text('62 لتر'), findsOneWidget);
     expect(find.byKey(const Key('validation-banner-valid')), findsOneWidget);
+    expect(find.textContaining(AppStrings.validForIssue), findsOneWidget);
 
     await tapAndPump(tester, const Key('outbound-representative'));
     await tester.tap(find.text('مندوب البترول').last);
@@ -523,8 +532,8 @@ void main() {
     await tapAndPump(tester, const Key('outbound-submit'));
 
     expect(find.text(AppStrings.outboundSaved), findsOneWidget);
-    expect(inventory.petrolBalance, 38);
-    expect(inventory.lastOutbound?.totalLiters, 62);
+    expect(inventory.petrolBalance, 37.5);
+    expect(inventory.lastOutbound?.totalLiters, 62.5);
     expect(tester.takeException(), isNull);
   });
 
@@ -535,9 +544,8 @@ void main() {
     await pumpScreen(tester, const OutboundFormScreen(), inventory: inventory);
 
     await tapAndPump(tester, const Key('item-option-petrol'));
-    await enterAndPump(tester, const Key('outbound-cans20'), '5');
+    await enterAndPump(tester, const Key('outbound-liters'), '100');
 
-    expect(find.text('100 لتر'), findsOneWidget);
     expect(find.byKey(const Key('validation-banner-error')), findsOneWidget);
     expect(find.textContaining('تتجاوز الرصيد المتاح'), findsOneWidget);
     expect(tester.takeException(), isNull);

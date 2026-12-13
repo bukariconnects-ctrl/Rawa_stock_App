@@ -9,7 +9,7 @@ const Object _unset = Object();
 ///
 /// يُخزَّن في جدول `outbound_transactions`. للدفاتر يُسجَّل نطاق أرقام
 /// الصفحات (`serialFrom` - `serialTo`) وتُحسب عدد الدفاتر، وللبترول تُسجَّل
-/// الدبب واللترات المباشرة وإجمالي اللترات.
+/// الكمية باللتر في `totalLiters`.
 class OutboundTransaction {
   const OutboundTransaction({
     this.id,
@@ -60,10 +60,10 @@ class OutboundTransaction {
   final int cans20L;
   final int cans15L;
 
-  /// لترات مباشرة غير معبأة في دبب.
+  /// عمود قديم باقٍ للتوافق مع المخطط v1 (يُخزَّن 0 دائمًا).
   final double looseLiters;
 
-  /// إجمالي اللترات = 20×الدبب + 15×الدبب + اللترات المباشرة.
+  /// الكمية المصروفة باللتر.
   final double totalLiters;
 
   /// المسلِّم (أمين المخزن).

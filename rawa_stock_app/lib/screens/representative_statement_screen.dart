@@ -19,7 +19,7 @@ import 'pdf_preview_screen.dart';
 /// كشف مسحوبات مندوب (representative statement).
 ///
 /// يعرض بيانات المندوب، تصفية بالفترة، بطاقات الإجماليات (دفاتر سندات قبض،
-/// دفاتر فواتير بيع آجل، البترول بتفصيل الدبب)، وقائمة حركات المنصرف.
+/// دفاتر فواتير بيع آجل، البترول باللتر)، وقائمة حركات المنصرف.
 class RepresentativeStatementScreen extends StatefulWidget {
   const RepresentativeStatementScreen({
     super.key,
@@ -283,27 +283,6 @@ class _RepresentativeStatementScreenState
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                         color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _BreakdownChip(
-                      label: AppStrings.netCans20L,
-                      value: NumberFormatter.count(_summary.totalPetrolCans20L),
-                    ),
-                    _BreakdownChip(
-                      label: AppStrings.netCans15L,
-                      value: NumberFormatter.count(_summary.totalPetrolCans15L),
-                    ),
-                    _BreakdownChip(
-                      label: AppStrings.looseLiters,
-                      value: NumberFormatter.quantity(
-                        _summary.totalPetrolLooseLiters,
                       ),
                     ),
                   ],
@@ -629,46 +608,27 @@ class _TransactionCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: isPetrol
-                  ? <Widget>[
-                      _BreakdownChip(
-                        label: 'دبب 20',
-                        value: NumberFormatter.count(transaction.cans20L),
-                      ),
-                      _BreakdownChip(
-                        label: 'دبب 15',
-                        value: NumberFormatter.count(transaction.cans15L),
-                      ),
-                      _BreakdownChip(
-                        label: AppStrings.looseLiters,
-                        value: NumberFormatter.quantity(
-                          transaction.looseLiters,
-                        ),
-                      ),
-                    ]
-                  : <Widget>[
-                      _BreakdownChip(
-                        label: 'من رقم',
-                        value: NumberFormatter.count(
-                          transaction.serialFrom ?? 0,
-                        ),
-                      ),
-                      _BreakdownChip(
-                        label: 'إلى رقم',
-                        value: NumberFormatter.count(
-                          transaction.serialTo ?? 0,
-                        ),
-                      ),
-                      _BreakdownChip(
-                        label: 'الدفاتر',
-                        value: NumberFormatter.count(transaction.bookQuantity),
-                      ),
-                    ],
-            ),
+            if (!isPetrol) ...<Widget>[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _BreakdownChip(
+                    label: AppStrings.serialFromLabel,
+                    value: NumberFormatter.count(transaction.serialFrom ?? 0),
+                  ),
+                  _BreakdownChip(
+                    label: AppStrings.serialToLabel,
+                    value: NumberFormatter.count(transaction.serialTo ?? 0),
+                  ),
+                  _BreakdownChip(
+                    label: AppStrings.bookUnit,
+                    value: NumberFormatter.count(transaction.bookQuantity),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

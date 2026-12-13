@@ -77,12 +77,7 @@ const List<ItemStockSummary> _summaries = <ItemStockSummary>[
 ];
 
 const PetrolStockDetail _petrolDetail = PetrolStockDetail(
-  inboundCans20L: 5,
-  inboundCans15L: 4,
   totalInboundLiters: 162,
-  outboundCans20L: 2,
-  outboundCans15L: 1,
-  outboundLooseLiters: 7,
   totalOutboundLiters: 62,
   remainingLiters: 100,
 );
@@ -109,8 +104,6 @@ InboundTransaction _inboundPetrol() {
   return InboundTransaction(
     id: 12,
     itemId: 3,
-    cans20L: 2,
-    cans15L: 3,
     totalLiters: 85,
     deliveredBy: 'إدارة المخزن',
     receivedBy: 'أمين المخزن',
@@ -151,9 +144,6 @@ OutboundTransaction _outboundPetrol() {
     representativeId: 1,
     representativeNameSnapshot: 'مندوب الاختبار',
     adminOrderNumber: 'أمر 77',
-    cans20L: 2,
-    cans15L: 1,
-    looseLiters: 7,
     totalLiters: 62,
     deliveredBy: 'أمين المخزن',
     transactionDate: DateTime(2026, 12, 9, 13, 10),
@@ -183,9 +173,6 @@ RepresentativeStatementSummary _statement() {
     totalReceiptBooks: 2,
     totalInvoiceBooks: 0,
     totalPetrolLiters: 62,
-    totalPetrolCans20L: 2,
-    totalPetrolCans15L: 1,
-    totalPetrolLooseLiters: 7,
   );
 }
 
@@ -245,7 +232,7 @@ void main() {
       expectValidPdf(bytes);
     });
 
-    test('وارد البترول (دبب 20 و15)', () async {
+    test('وارد البترول باللترات', () async {
       final Uint8List bytes = await service.generateInboundVoucherPdf(
         transaction: _inboundPetrol(),
         settings: settings,
@@ -269,7 +256,7 @@ void main() {
       expectValidPdf(bytes);
     });
 
-    test('منصرف البترول 62 لترًا (2×20 + 1×15 + 7)', () async {
+    test('منصرف البترول 62 لترًا', () async {
       final Uint8List bytes = await service.generateOutboundVoucherPdf(
         transaction: _outboundPetrol(),
         settings: settings,

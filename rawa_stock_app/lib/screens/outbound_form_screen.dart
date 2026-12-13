@@ -25,7 +25,7 @@ import 'representatives_screen.dart';
 ///
 /// يتطلب مندوبًا نشطًا ورقم أمر صرف إداري. للدفاتر يُدخَل نطاق أرقام الصفحات
 /// ويُحسب عدد الدفاتر تلقائيًا مع تحقق ذكي فوري (منع الدفاتر الجزئية، التداخل،
-/// وتجاوز الرصيد). وللبترول تُدخَل الدبب واللترات المباشرة مع إجمالي فوري.
+/// وتجاوز الرصيد). وللبترول تُدخَل الكمية باللتر مباشرة مع تحقق فوري.
 class OutboundFormScreen extends StatefulWidget {
   const OutboundFormScreen({super.key, this.initialItemCode});
 
@@ -41,9 +41,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
 
   final TextEditingController _serialFrom = TextEditingController();
   final TextEditingController _serialTo = TextEditingController();
-  final TextEditingController _cans20 = TextEditingController(text: '0');
-  final TextEditingController _cans15 = TextEditingController(text: '0');
-  final TextEditingController _looseLiters = TextEditingController(text: '0');
+  final TextEditingController _petrolLiters = TextEditingController();
   final TextEditingController _adminOrderNumber = TextEditingController();
   final TextEditingController _deliveredBy = TextEditingController();
   final TextEditingController _notes = TextEditingController();
@@ -73,9 +71,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     _selectedCode = widget.initialItemCode;
     _serialFrom.addListener(_onQuantityChanged);
     _serialTo.addListener(_onQuantityChanged);
-    _cans20.addListener(_onQuantityChanged);
-    _cans15.addListener(_onQuantityChanged);
-    _looseLiters.addListener(_onQuantityChanged);
+    _petrolLiters.addListener(_onQuantityChanged);
   }
 
   @override
@@ -95,14 +91,10 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
   void dispose() {
     _serialFrom.removeListener(_onQuantityChanged);
     _serialTo.removeListener(_onQuantityChanged);
-    _cans20.removeListener(_onQuantityChanged);
-    _cans15.removeListener(_onQuantityChanged);
-    _looseLiters.removeListener(_onQuantityChanged);
+    _petrolLiters.removeListener(_onQuantityChanged);
     _serialFrom.dispose();
     _serialTo.dispose();
-    _cans20.dispose();
-    _cans15.dispose();
-    _looseLiters.dispose();
+    _petrolLiters.dispose();
     _adminOrderNumber.dispose();
     _deliveredBy.dispose();
     _notes.dispose();
@@ -117,10 +109,8 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     return double.tryParse(controller.text.trim()) ?? 0;
   }
 
-  double get _petrolTotalLiters {
-    return (_intValue(_cans20) * InventoryItem.can20Liters) +
-        (_intValue(_cans15) * InventoryItem.can15Liters) +
-        _doubleValue(_looseLiters);
+  double get _petrolLitersValue {
+    return _doubleValue(_petrolLiters);
   }
 
   InventoryItem? _selectedItem(InventoryProvider inventory) {
@@ -154,7 +144,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     final int token = ++_validationToken;
 
     if (item.isPetrol) {
-      if (_petrolTotalLiters <= 0) {
+      if (_petrolLitersValue <= 0) {
         if (!mounted) {
           return;
         }
@@ -165,11 +155,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
         return;
       }
       final StockValidationResult result =
-          await inventory.validatePetrolOutbound(
-        cans20L: _intValue(_cans20),
-        cans15L: _intValue(_cans15),
-        looseLiters: _doubleValue(_looseLiters),
-      );
+          await inventory.validatePetrolOutbound(liters: _petrolLitersValue);
       if (!mounted || token != _validationToken) {
         return;
       }
@@ -234,7 +220,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     }
 
     final bool isPetrol = item.isPetrol;
-    if (isPetrol && _petrolTotalLiters <= 0) {
+    if (isPetrol && _petrolLitersValue <= 0) {
       setState(() => _submitError = AppStrings.petrolTotalPositive);
       return;
     }
@@ -252,10 +238,10 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
       serialFrom: isPetrol ? null : _intValue(_serialFrom),
       serialTo: isPetrol ? null : _intValue(_serialTo),
       bookQuantity: 0,
-      cans20L: isPetrol ? _intValue(_cans20) : 0,
-      cans15L: isPetrol ? _intValue(_cans15) : 0,
-      looseLiters: isPetrol ? _doubleValue(_looseLiters) : 0,
-      totalLiters: 0,
+      cans20L: 0,
+      cans15L: 0,
+      looseLiters: 0,
+      totalLiters: isPetrol ? _petrolLitersValue : 0,
       deliveredBy: _deliveredBy.text.trim(),
       notes: _optionalText(_notes),
       transactionDate: _capturedAt,
@@ -350,9 +336,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     setState(() {
       _serialFrom.clear();
       _serialTo.clear();
-      _cans20.text = '0';
-      _cans15.text = '0';
-      _looseLiters.text = '0';
+      _petrolLiters.clear();
       _adminOrderNumber.clear();
       _notes.clear();
       _selectedRepresentative = null;
@@ -476,7 +460,7 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
               const SizedBox(height: 12),
               FormSectionCard(
                 title: isPetrol
-                    ? AppStrings.issuedPetrolTotal
+                    ? AppStrings.issuedPetrolLitersLabel
                     : AppStrings.bookQuantityLabel,
                 icon: Icons.numbers,
                 child: isPetrol
@@ -670,61 +654,35 @@ class _OutboundFormScreenState extends State<OutboundFormScreen> {
     );
   }
 
-  /// حقول كميات البترول + إجمالي اللترات الفوري.
+  /// حقل كمية البترول الواحد (باللتر).
   Widget _petrolQuantityFields() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        TextFormField(
-          key: const Key('outbound-cans20'),
-          controller: _cans20,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.digitsOnly,
-          ],
-          decoration: const InputDecoration(
-            labelText: AppStrings.cans20Label,
-            prefixIcon: Icon(Icons.water_drop_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          key: const Key('outbound-cans15'),
-          controller: _cans15,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.digitsOnly,
-          ],
-          decoration: const InputDecoration(
-            labelText: AppStrings.cans15Label,
-            prefixIcon: Icon(Icons.water_drop_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          key: const Key('outbound-loose-liters'),
-          controller: _looseLiters,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-          ],
-          decoration: const InputDecoration(
-            labelText: AppStrings.looseLitersLabel,
-            hintText: 'مثال: 7 أو 7.5',
-            prefixIcon: Icon(Icons.opacity_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TotalSummaryBox(
-          key: const Key('outbound-petrol-total'),
-          label: AppStrings.issuedPetrolTotal,
-          value: NumberFormatter.liters(_petrolTotalLiters),
-        ),
+    return TextFormField(
+      key: const Key('outbound-liters'),
+      controller: _petrolLiters,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.done,
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
       ],
+      validator: _validateLiters,
+      decoration: const InputDecoration(
+        labelText: AppStrings.issuedPetrolLitersLabel,
+        hintText: 'مثال: 50 أو 50.5',
+        prefixIcon: Icon(Icons.opacity_outlined),
+        suffixText: AppStrings.literUnit,
+      ),
     );
+  }
+
+  String? _validateLiters(String? value) {
+    final double? parsed = double.tryParse((value ?? '').trim());
+    if (parsed == null) {
+      return AppStrings.invalidDecimal;
+    }
+    if (parsed <= 0) {
+      return AppStrings.petrolTotalPositive;
+    }
+    return null;
   }
 
   static String? _required(String? value) {

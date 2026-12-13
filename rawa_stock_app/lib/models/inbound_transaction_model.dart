@@ -8,8 +8,8 @@ const Object _unset = Object();
 /// نموذج حركة الوارد (inbound transaction model).
 ///
 /// يُخزَّن في جدول `inbound_transactions`. للدفاتر تُسجَّل الكمية بالدفاتر
-/// فقط (بدون أرقام متسلسلة في الوارد)، وللبترول تُسجَّل عدد الدبب
-/// وإجمالي اللترات.
+/// فقط (بدون أرقام متسلسلة في الوارد)، وللبترول تُسجَّل الكمية باللتر في
+/// `totalLiters`.
 class InboundTransaction {
   const InboundTransaction({
     this.id,
@@ -39,10 +39,10 @@ class InboundTransaction {
   /// كمية الدفاتر (0 للبترول).
   final int bookQuantity;
 
-  /// عدد دبب 20 لترًا.
+  /// عمود قديم باقٍ للتوافق مع المخطط v1 (يُخزَّن 0 دائمًا).
   final int cans20L;
 
-  /// عدد دبب 15 لترًا.
+  /// عمود قديم باقٍ للتوافق مع المخطط v1 (يُخزَّن 0 دائمًا).
   final int cans15L;
 
   /// إجمالي اللترات المحسوب (للبترول فقط).

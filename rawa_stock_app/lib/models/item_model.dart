@@ -22,12 +22,6 @@ class InventoryItem {
   static const String invoiceBooksCode = 'invoice_books';
   static const String petrolCode = 'petrol';
 
-  /// سعة الدبة الكبيرة باللتر.
-  static const double can20Liters = 20.0;
-
-  /// سعة الدبة الصغيرة باللتر.
-  static const double can15Liters = 15.0;
-
   final int? id;
 
   /// الكود الثابت للعنصر (`receipt_books` / `invoice_books` / `petrol`).

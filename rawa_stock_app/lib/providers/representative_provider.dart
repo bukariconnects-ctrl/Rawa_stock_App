@@ -144,10 +144,7 @@ class RepresentativeProvider extends ChangeNotifier {
 
       int totalReceiptBooks = 0;
       int totalInvoiceBooks = 0;
-      int totalCans20L = 0;
-      int totalCans15L = 0;
       double totalPetrolLiters = 0.0;
-      double totalLooseLiters = 0.0;
 
       for (final OutboundTransaction transaction in transactions) {
         switch (transaction.itemCode) {
@@ -157,9 +154,6 @@ class RepresentativeProvider extends ChangeNotifier {
             totalInvoiceBooks += transaction.bookQuantity;
           case InventoryItem.petrolCode:
             totalPetrolLiters += transaction.totalLiters;
-            totalCans20L += transaction.cans20L;
-            totalCans15L += transaction.cans15L;
-            totalLooseLiters += transaction.looseLiters;
         }
       }
 
@@ -168,9 +162,6 @@ class RepresentativeProvider extends ChangeNotifier {
         totalReceiptBooks: totalReceiptBooks,
         totalInvoiceBooks: totalInvoiceBooks,
         totalPetrolLiters: totalPetrolLiters,
-        totalPetrolCans20L: totalCans20L,
-        totalPetrolCans15L: totalCans15L,
-        totalPetrolLooseLiters: totalLooseLiters,
       );
     } catch (error) {
       _errorMessage = describeDatabaseError(error);

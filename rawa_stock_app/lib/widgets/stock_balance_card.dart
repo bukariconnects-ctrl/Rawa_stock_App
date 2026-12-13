@@ -5,7 +5,7 @@ import '../core/constants/app_strings.dart';
 import '../core/utils/number_formatter.dart';
 import '../models/stock_summary_model.dart';
 
-/// سطر تفصيلي إضافي داخل بطاقة الرصيد (مثال: دبب 20/15 للبترول).
+/// سطر تفصيلي إضافي اختياري داخل بطاقة الرصيد.
 class StockBreakdownEntry {
   const StockBreakdownEntry({required this.label, required this.value});
 
@@ -17,7 +17,7 @@ class StockBreakdownEntry {
 ///
 /// تعرض اسم العنصر، أيقونته، الرصيد المتبقي بشكل بارز، وملخّصًا مصغّرًا
 /// للوارد والمنصرف. عند وصول الرصيد إلى الحد الأدنى يظهر إطار وشارة حمراء.
-/// يمكن تمرير [breakdown] لعرض تفصيل إضافي (البترول: الدبب واللترات).
+/// يمكن تمرير [breakdown] لعرض تفصيل إضافي اختياري.
 class StockBalanceCard extends StatelessWidget {
   const StockBalanceCard({
     super.key,
@@ -238,7 +238,7 @@ class _MiniStat extends StatelessWidget {
   }
 }
 
-/// شريحة تفصيل صغيرة (دبب/لترات).
+/// شريحة تفصيل صغيرة.
 class _BreakdownChip extends StatelessWidget {
   const _BreakdownChip({required this.entry});
 

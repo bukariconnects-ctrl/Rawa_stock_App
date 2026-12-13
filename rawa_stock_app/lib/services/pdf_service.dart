@@ -146,15 +146,7 @@ class PdfService {
             rows: isPetrol
                 ? <List<String>>[
                     <String>[
-                      AppStrings.cans20Label,
-                      NumberFormatter.count(transaction.cans20L),
-                    ],
-                    <String>[
-                      AppStrings.cans15Label,
-                      NumberFormatter.count(transaction.cans15L),
-                    ],
-                    <String>[
-                      AppStrings.totalLiters,
+                      AppStrings.petrolQuantityLabel,
                       NumberFormatter.liters(transaction.totalLiters),
                     ],
                   ]
@@ -283,19 +275,7 @@ class PdfService {
             rows: isPetrol
                 ? <List<String>>[
                     <String>[
-                      AppStrings.cans20Label,
-                      NumberFormatter.count(transaction.cans20L),
-                    ],
-                    <String>[
-                      AppStrings.cans15Label,
-                      NumberFormatter.count(transaction.cans15L),
-                    ],
-                    <String>[
-                      AppStrings.looseLitersLabel,
-                      NumberFormatter.liters(transaction.looseLiters),
-                    ],
-                    <String>[
-                      AppStrings.totalLiters,
+                      AppStrings.petrolQuantityLabel,
                       NumberFormatter.liters(transaction.totalLiters),
                     ],
                   ]
@@ -372,7 +352,7 @@ class PdfService {
           ),
           _sectionLabel(AppStrings.stockSummarySection),
           pw.SizedBox(height: 4),
-          _stockTable(stockSummaries, petrolDetail: petrolDetail),
+          _stockTable(stockSummaries),
           pw.SizedBox(height: 12),
           _sectionLabel(AppStrings.inboundSection),
           pw.SizedBox(height: 4),
@@ -936,10 +916,7 @@ class PdfService {
   // جداول التقارير — Report tables
   // ---------------------------------------------------------------------------
 
-  pw.Widget _stockTable(
-    List<ItemStockSummary> summaries, {
-    PetrolStockDetail? petrolDetail,
-  }) {
+  pw.Widget _stockTable(List<ItemStockSummary> summaries) {
     final List<List<String>> rows = summaries
         .map(
           (ItemStockSummary summary) => <String>[
@@ -969,19 +946,6 @@ class PdfService {
           rows: rows,
           columnWidths: const <int>[4, 3, 3, 3, 2],
         ),
-        if (petrolDetail != null) ...<pw.Widget>[
-          pw.SizedBox(height: 3),
-          pw.Text(
-            '${AppStrings.petrolBreakdownLine}: '
-            '${AppStrings.netCans20L} '
-            '${NumberFormatter.count(petrolDetail.netCans20L)} • '
-            '${AppStrings.netCans15L} '
-            '${NumberFormatter.count(petrolDetail.netCans15L)} • '
-            '${AppStrings.looseLiters} '
-            '${NumberFormatter.quantity(petrolDetail.outboundLooseLiters)}',
-            style: pw.TextStyle(fontSize: 7.5, color: _textSecondary),
-          ),
-        ],
       ],
     );
   }
@@ -1289,17 +1253,6 @@ class PdfService {
             pw.Expanded(child: boxes[3]),
           ],
         ),
-        pw.SizedBox(height: 5),
-        pw.Text(
-          '${AppStrings.petrolBreakdownLine}: '
-          '${AppStrings.cans20Label} '
-          '${NumberFormatter.count(summary.totalPetrolCans20L)} • '
-          '${AppStrings.cans15Label} '
-          '${NumberFormatter.count(summary.totalPetrolCans15L)} • '
-          '${AppStrings.looseLiters} '
-          '${NumberFormatter.quantity(summary.totalPetrolLooseLiters)}',
-          style: pw.TextStyle(fontSize: 7.5, color: _textSecondary),
-        ),
       ],
     );
   }
@@ -1341,8 +1294,7 @@ class PdfService {
     if (transaction.itemCode != null) {
       return transaction.itemCode == InventoryItem.petrolCode;
     }
-    return transaction.totalLiters > 0 || transaction.cans20L > 0 ||
-        transaction.cans15L > 0;
+    return transaction.totalLiters > 0;
   }
 
   static bool _isPetrolOutbound(OutboundTransaction transaction) {

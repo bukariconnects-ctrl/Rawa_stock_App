@@ -222,7 +222,7 @@ void main() {
         _inboundBooks(itemId: invoiceBooks.id!, books: 5),
       );
       await inventory.recordInbound(
-        _inboundPetrol(itemId: petrol.id!, cans20: 10),
+        _inboundPetrol(itemId: petrol.id!, liters: 200),
       );
 
       // صرف: دفتران سندات، دفتر فواتير واحد، 62 لترًا بترول.
@@ -248,9 +248,7 @@ void main() {
         _petrolOutbound(
           itemId: petrol.id!,
           rep: rep,
-          cans20: 2,
-          cans15: 1,
-          loose: 7,
+          liters: 62,
           order: 'AO-3',
         ),
       );
@@ -265,9 +263,6 @@ void main() {
       expect(summary.totalInvoiceBooks, 1);
       expect(summary.totalBooks, 3);
       expect(summary.totalPetrolLiters, 62);
-      expect(summary.totalPetrolCans20L, 2);
-      expect(summary.totalPetrolCans15L, 1);
-      expect(summary.totalPetrolLooseLiters, 7);
       expect(summary.hasPetrolMovement, isTrue);
     });
 
@@ -282,10 +277,10 @@ void main() {
       final InventoryItem petrol =
           inventory.getItemByCode(InventoryItem.petrolCode)!;
       await inventory.recordInbound(
-        _inboundPetrol(itemId: petrol.id!, cans20: 5),
+        _inboundPetrol(itemId: petrol.id!, liters: 100),
       );
       await inventory.recordOutbound(
-        _petrolOutbound(itemId: petrol.id!, rep: rep, cans20: 1),
+        _petrolOutbound(itemId: petrol.id!, rep: rep, liters: 20),
       );
 
       final RepresentativeStatementSummary all =
@@ -358,22 +353,20 @@ void main() {
       expect(provider.recentInbound.first.bookQuantity, 10);
     });
 
-    test('وارد البترول يحسب اللترات والدبب', () async {
+    test('وارد البترول يحسب اللترات مباشرة (مع كسور)', () async {
       final InventoryProvider provider = InventoryProvider();
       await provider.loadAll();
       final InventoryItem petrol =
           provider.getItemByCode(InventoryItem.petrolCode)!;
 
       await provider.recordInbound(
-        _inboundPetrol(itemId: petrol.id!, cans20: 3, cans15: 2),
+        _inboundPetrol(itemId: petrol.id!, liters: 90.5),
       );
 
       expect(provider.errorMessage, isNull);
-      expect(provider.petrolDetail!.totalInboundLiters, 90);
-      expect(provider.petrolDetail!.inboundCans20L, 3);
-      expect(provider.petrolDetail!.inboundCans15L, 2);
-      expect(provider.petrolDetail!.remainingLiters, 90);
-      expect(provider.petrolSummary!.remainingBalance, 90);
+      expect(provider.petrolDetail!.totalInboundLiters, 90.5);
+      expect(provider.petrolDetail!.remainingLiters, 90.5);
+      expect(provider.petrolSummary!.remainingBalance, 90.5);
     });
 
     test('يرفض الوارد لعنصر غير موجود ويضبط رسالة الخطأ', () async {
@@ -543,7 +536,7 @@ void main() {
       expect(provider.receiptBooksSummary!.remainingBalance, 1);
     });
 
-    test('صرف البترول المرن يحسب اللترات والدبب المتبقية', () async {
+    test('صرف البترول باللترات يخصم من الرصيد', () async {
       final InventoryProvider provider = InventoryProvider();
       await provider.loadAll();
       final RepresentativeProvider reps = RepresentativeProvider();
@@ -554,11 +547,11 @@ void main() {
       final InventoryItem petrol =
           provider.getItemByCode(InventoryItem.petrolCode)!;
       await provider.recordInbound(
-        _inboundPetrol(itemId: petrol.id!, cans20: 10),
+        _inboundPetrol(itemId: petrol.id!, liters: 200),
       );
 
-      final StockValidationResult validation = await provider
-          .validatePetrolOutbound(cans20L: 2, cans15L: 1, looseLiters: 7);
+      final StockValidationResult validation =
+          await provider.validatePetrolOutbound(liters: 62);
       expect(validation.isValid, isTrue);
       expect(validation.requestedTotal, 62);
 
@@ -566,20 +559,16 @@ void main() {
         _petrolOutbound(
           itemId: petrol.id!,
           rep: rep,
-          cans20: 2,
-          cans15: 1,
-          loose: 7,
+          liters: 62.5,
         ),
       );
 
       expect(id, isNotNull);
       expect(provider.errorMessage, isNull);
       expect(provider.petrolDetail!.totalInboundLiters, 200);
-      expect(provider.petrolDetail!.totalOutboundLiters, 62);
-      expect(provider.petrolDetail!.remainingLiters, 138);
-      expect(provider.petrolDetail!.netCans20L, 8);
-      expect(provider.petrolDetail!.outboundLooseLiters, 7);
-      expect(provider.petrolSummary!.remainingBalance, 138);
+      expect(provider.petrolDetail!.totalOutboundLiters, 62.5);
+      expect(provider.petrolDetail!.remainingLiters, 137.5);
+      expect(provider.petrolSummary!.remainingBalance, 137.5);
     });
 
     test('صرف بترول أكبر من الرصيد يُرفض', () async {
@@ -593,16 +582,11 @@ void main() {
       final InventoryItem petrol =
           provider.getItemByCode(InventoryItem.petrolCode)!;
       await provider.recordInbound(
-        _inboundPetrol(itemId: petrol.id!, cans20: 1),
+        _inboundPetrol(itemId: petrol.id!, liters: 20),
       );
 
       final int? id = await provider.recordOutbound(
-        _petrolOutbound(
-          itemId: petrol.id!,
-          rep: rep,
-          cans20: 1,
-          loose: 1,
-        ),
+        _petrolOutbound(itemId: petrol.id!, rep: rep, liters: 21),
       );
 
       expect(id, isNull);
@@ -628,7 +612,7 @@ void main() {
         _inboundBooks(itemId: item.id!, books: 3, notes: 'شحنة أولى'),
       );
       await provider.recordInbound(
-        _inboundPetrol(itemId: petrol.id!, cans20: 2),
+        _inboundPetrol(itemId: petrol.id!, liters: 40),
       );
       await provider.recordOutbound(
         _bookOutbound(
@@ -719,13 +703,11 @@ InboundTransaction _inboundBooks({
 
 InboundTransaction _inboundPetrol({
   required int itemId,
-  int cans20 = 0,
-  int cans15 = 0,
+  required double liters,
 }) {
   return InboundTransaction(
     itemId: itemId,
-    cans20L: cans20,
-    cans15L: cans15,
+    totalLiters: liters,
     deliveredBy: 'الإدارة',
     receivedBy: 'أمين المخزن',
     transactionDate: _testDate,
@@ -759,9 +741,7 @@ OutboundTransaction _bookOutbound({
 OutboundTransaction _petrolOutbound({
   required int itemId,
   required Representative rep,
-  int cans20 = 0,
-  int cans15 = 0,
-  double loose = 0,
+  required double liters,
   String order = 'AO-200',
 }) {
   final DateTime date = DateTime(2026, 12, 8, 11, 0);
@@ -770,9 +750,7 @@ OutboundTransaction _petrolOutbound({
     representativeId: rep.id!,
     representativeNameSnapshot: rep.name,
     adminOrderNumber: order,
-    cans20L: cans20,
-    cans15L: cans15,
-    looseLiters: loose,
+    totalLiters: liters,
     deliveredBy: 'أمين المخزن',
     transactionDate: date,
     dayName: DateFormatter.dayName(date),

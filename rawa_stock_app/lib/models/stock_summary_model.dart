@@ -56,46 +56,27 @@ class ItemStockSummary {
       'remaining=$remainingBalance)';
 }
 
-/// تفصيل رصيد البترول بالدبب واللترات (petrol stock breakdown).
+/// رصيد البترول باللترات فقط (petrol stock in liters).
 class PetrolStockDetail {
   const PetrolStockDetail({
-    required this.inboundCans20L,
-    required this.inboundCans15L,
     required this.totalInboundLiters,
-    required this.outboundCans20L,
-    required this.outboundCans15L,
-    required this.outboundLooseLiters,
     required this.totalOutboundLiters,
     required this.remainingLiters,
   });
 
-  final int inboundCans20L;
-  final int inboundCans15L;
+  /// إجمالي اللترات الواردة.
   final double totalInboundLiters;
 
-  final int outboundCans20L;
-  final int outboundCans15L;
-
-  /// اللترات المصروفة مباشرة (بدون دبب).
-  final double outboundLooseLiters;
+  /// إجمالي اللترات المنصرفة.
   final double totalOutboundLiters;
 
+  /// اللترات المتبقية = الوارد - المنصرف.
   final double remainingLiters;
-
-  /// صافي الدبب المتبقية (وارد - منصرف).
-  int get netCans20L => inboundCans20L - outboundCans20L;
-  int get netCans15L => inboundCans15L - outboundCans15L;
-
-  /// إجمالي الدبب الواردة.
-  int get totalInboundCans => inboundCans20L + inboundCans15L;
-
-  /// إجمالي الدبب المنصرفة.
-  int get totalOutboundCans => outboundCans20L + outboundCans15L;
 
   @override
   String toString() =>
-      'PetrolStockDetail(remainingLiters: $remainingLiters, '
-      'net20: $netCans20L, net15: $netCans15L)';
+      'PetrolStockDetail(in: $totalInboundLiters, out: '
+      '$totalOutboundLiters, remaining: $remainingLiters)';
 }
 
 /// نتيجة التحقق من نطاق أرقام دفاتر في المنصرف.

@@ -20,9 +20,6 @@ class NumberFormatter {
   /// كمية لترات مع الكلمة العربية «لتر».
   static String liters(double value) => '${quantity(value)} لتر';
 
-  /// عدد دبب مع الكلمة العربية «دبة».
-  static String cans(int value) => '$value دبة';
-
   /// عدد دفاتر مع الكلمة العربية «دفتر».
   static String books(int value) => '$value دفتر';
 }

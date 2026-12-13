@@ -36,7 +36,7 @@ class InventoryProvider extends ChangeNotifier {
   List<ItemStockSummary> get stockSummaries =>
       List<ItemStockSummary>.unmodifiable(_stockSummaries);
 
-  /// تفصيل رصيد البترول (دبب 20/15 ولترات) — أو null قبل التحميل.
+  /// تفصيل رصيد البترول باللترات — أو null قبل التحميل.
   PetrolStockDetail? get petrolDetail => _petrolDetail;
 
   /// آخر حركات الوارد (الأحدث أولًا).
@@ -141,17 +141,11 @@ class InventoryProvider extends ChangeNotifier {
     );
   }
 
-  /// التحقق من كمية بترول قبل الصرف (بدون إدخال).
+  /// التحقق من كمية بترول باللتر قبل الصرف (بدون إدخال).
   Future<StockValidationResult> validatePetrolOutbound({
-    required int cans20L,
-    required int cans15L,
-    required double looseLiters,
+    required double liters,
   }) async {
-    return _database.validatePetrolOutbound(
-      cans20L: cans20L,
-      cans15L: cans15L,
-      looseLiters: looseLiters,
-    );
+    return _database.validatePetrolOutbound(liters: liters);
   }
 
   /// تسجيل حركة منصرف.

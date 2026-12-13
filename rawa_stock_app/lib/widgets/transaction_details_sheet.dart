@@ -184,20 +184,12 @@ class _InboundDetails extends StatelessWidget {
           label: AppStrings.selectItem,
           value: transaction.itemName ?? '—',
         ),
-        if (isPetrol) ...<Widget>[
+        if (isPetrol)
           _DetailRow(
-            label: AppStrings.cans20Label,
-            value: NumberFormatter.cans(transaction.cans20L),
-          ),
-          _DetailRow(
-            label: AppStrings.cans15Label,
-            value: NumberFormatter.cans(transaction.cans15L),
-          ),
-          _DetailRow(
-            label: AppStrings.totalLiters,
+            label: AppStrings.petrolQuantityLabel,
             value: NumberFormatter.liters(transaction.totalLiters),
-          ),
-        ] else
+          )
+        else
           _DetailRow(
             label: AppStrings.bookQuantityLabel,
             value: NumberFormatter.books(transaction.bookQuantity),
@@ -259,25 +251,12 @@ class _OutboundDetails extends StatelessWidget {
           label: AppStrings.selectItem,
           value: transaction.itemName ?? '—',
         ),
-        if (isPetrol) ...<Widget>[
+        if (isPetrol)
           _DetailRow(
-            label: AppStrings.cans20Label,
-            value: NumberFormatter.cans(transaction.cans20L),
-          ),
-          _DetailRow(
-            label: AppStrings.cans15Label,
-            value: NumberFormatter.cans(transaction.cans15L),
-          ),
-          if (transaction.looseLiters > 0)
-            _DetailRow(
-              label: AppStrings.looseLitersLabel,
-              value: NumberFormatter.liters(transaction.looseLiters),
-            ),
-          _DetailRow(
-            label: AppStrings.totalLiters,
+            label: AppStrings.petrolQuantityLabel,
             value: NumberFormatter.liters(transaction.totalLiters),
-          ),
-        ] else ...<Widget>[
+          )
+        else ...<Widget>[
           _DetailRow(
             label: AppStrings.serialFromLabel,
             value: transaction.serialFrom?.toString() ?? '—',

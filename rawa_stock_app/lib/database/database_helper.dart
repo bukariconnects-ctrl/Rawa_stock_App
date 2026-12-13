@@ -424,22 +424,33 @@ class DatabaseHelper {
   // الوارد — Inbound
   // ---------------------------------------------------------------------------
 
-  /// إضافة حركة وارد. للبترول يُعاد حساب `totalLiters` إجباريًا.
+  /// إضافة حركة وارد.
+  ///
+  /// للبترول تُدخَل الكمية **باللترات مباشرة**: يجب أن تكون `totalLiters > 0`
+  /// وتُخزَّن أعمدة الدبب صفرًا (الأعمدة باقية للتوافق مع المخطط v1).
   Future<int> insertInbound(InboundTransaction transaction) async {
     final Database db = await database;
     final InventoryItem? item = await _getItemById(db, transaction.itemId);
     if (item == null) {
       throw ArgumentError('العنصر غير موجود (itemId: ${transaction.itemId}).');
     }
-    final InboundTransaction normalized = item.isPetrol
-        ? transaction.copyWith(
-            totalLiters: _calculatePetrolLiters(
-              cans20L: transaction.cans20L,
-              cans15L: transaction.cans15L,
-              looseLiters: 0,
-            ),
-          )
-        : transaction.copyWith(totalLiters: 0);
+    final InboundTransaction normalized;
+    if (item.isPetrol) {
+      if (transaction.totalLiters <= 0) {
+        throw ArgumentError('يجب إدخال كمية بترول أكبر من صفر (باللتر).');
+      }
+      normalized = transaction.copyWith(
+        bookQuantity: 0,
+        cans20L: 0,
+        cans15L: 0,
+      );
+    } else {
+      normalized = transaction.copyWith(
+        cans20L: 0,
+        cans15L: 0,
+        totalLiters: 0,
+      );
+    }
     return db.insert(
       InboundTransaction.table,
       normalized.toMap(includeId: false),
@@ -598,32 +609,23 @@ class DatabaseHelper {
     return SerialValidationResult.valid(bookCount: bookCount);
   }
 
-  /// التحقق من كمية بترول في المنصرف:
-  /// - القيم غير سالبة والإجمالي أكبر من صفر.
+  /// التحقق من كمية بترول (باللتر) في المنصرف:
+  /// - الكمية أكبر من صفر.
   /// - عدم تجاوز الرصيد المتاح (منع الرصيد السالب).
   Future<StockValidationResult> validatePetrolOutbound({
-    required int cans20L,
-    required int cans15L,
-    required double looseLiters,
+    required double liters,
   }) async {
     final Database db = await database;
-    return _validatePetrolOutbound(
-      db,
-      cans20L: cans20L,
-      cans15L: cans15L,
-      looseLiters: looseLiters,
-    );
+    return _validatePetrolOutbound(db, liters: liters);
   }
 
   Future<StockValidationResult> _validatePetrolOutbound(
     DatabaseExecutor db, {
-    required int cans20L,
-    required int cans15L,
-    required double looseLiters,
+    required double liters,
   }) async {
-    if (cans20L < 0 || cans15L < 0 || looseLiters < 0) {
+    if (liters < 0) {
       return const StockValidationResult.invalid(
-        'الكميات لا يمكن أن تكون سالبة.',
+        'الكمية لا يمكن أن تكون سالبة.',
         requestedTotal: 0,
         availableTotal: 0,
       );
@@ -641,16 +643,12 @@ class DatabaseHelper {
       );
     }
 
-    final double total = _calculatePetrolLiters(
-      cans20L: cans20L,
-      cans15L: cans15L,
-      looseLiters: looseLiters,
-    );
+    final double total = liters;
     final double available = await _availableQuantity(db, petrol);
 
     if (total <= 0) {
       return StockValidationResult.invalid(
-        'يجب إدخال كمية بترول أكبر من صفر.',
+        'يجب إدخال كمية بترول أكبر من صفر (باللتر).',
         requestedTotal: total,
         availableTotal: available,
       );
@@ -693,9 +691,7 @@ class DatabaseHelper {
       if (item.isPetrol) {
         final StockValidationResult result = await _validatePetrolOutbound(
           txn,
-          cans20L: transaction.cans20L,
-          cans15L: transaction.cans15L,
-          looseLiters: transaction.looseLiters,
+          liters: transaction.totalLiters,
         );
         if (!result.isValid) {
           throw OutboundValidationException(
@@ -706,6 +702,9 @@ class DatabaseHelper {
           serialFrom: null,
           serialTo: null,
           bookQuantity: 0,
+          cans20L: 0,
+          cans15L: 0,
+          looseLiters: 0,
           totalLiters: result.requestedTotal,
         );
       } else {
@@ -825,7 +824,7 @@ class DatabaseHelper {
     return summaries;
   }
 
-  /// تفصيل رصيد البترول بالدبب واللترات.
+  /// رصيد البترول باللترات (وارد، منصرف، متبقٍ).
   Future<PetrolStockDetail> getPetrolStockDetail() async {
     final Database db = await database;
     final InventoryItem? petrol = await _getItemByCode(
@@ -837,34 +836,21 @@ class DatabaseHelper {
     }
     final int itemId = petrol.id!;
 
-    final List<Map<String, Object?>> inboundRows = await db.rawQuery(
-      'SELECT IFNULL(SUM(cans_20l), 0) AS cans20, '
-      'IFNULL(SUM(cans_15l), 0) AS cans15, '
-      'IFNULL(SUM(total_liters), 0) AS liters '
-      'FROM ${InboundTransaction.table} WHERE item_id = ?',
-      <Object?>[itemId],
+    final double totalInbound = await _sumColumn(
+      db,
+      InboundTransaction.table,
+      'total_liters',
+      itemId,
     );
-    final List<Map<String, Object?>> outboundRows = await db.rawQuery(
-      'SELECT IFNULL(SUM(cans_20l), 0) AS cans20, '
-      'IFNULL(SUM(cans_15l), 0) AS cans15, '
-      'IFNULL(SUM(loose_liters), 0) AS loose, '
-      'IFNULL(SUM(total_liters), 0) AS liters '
-      'FROM ${OutboundTransaction.table} WHERE item_id = ?',
-      <Object?>[itemId],
+    final double totalOutbound = await _sumColumn(
+      db,
+      OutboundTransaction.table,
+      'total_liters',
+      itemId,
     );
-
-    final Map<String, Object?> inbound = inboundRows.first;
-    final Map<String, Object?> outbound = outboundRows.first;
-    final double totalInbound = _asDouble(inbound['liters']);
-    final double totalOutbound = _asDouble(outbound['liters']);
 
     return PetrolStockDetail(
-      inboundCans20L: (inbound['cans20'] as int?) ?? 0,
-      inboundCans15L: (inbound['cans15'] as int?) ?? 0,
       totalInboundLiters: totalInbound,
-      outboundCans20L: (outbound['cans20'] as int?) ?? 0,
-      outboundCans15L: (outbound['cans15'] as int?) ?? 0,
-      outboundLooseLiters: _asDouble(outbound['loose']),
       totalOutboundLiters: totalOutbound,
       remainingLiters: totalInbound - totalOutbound,
     );
@@ -1001,17 +987,6 @@ class DatabaseHelper {
       remainingBalance: remaining,
       isLowStock: remaining <= item.minStockThreshold + _epsilon,
     );
-  }
-
-  /// إجمالي لترات البترول: 20×الدبب + 15×الدبب + اللترات المباشرة.
-  static double _calculatePetrolLiters({
-    required int cans20L,
-    required int cans15L,
-    required double looseLiters,
-  }) {
-    return (cans20L * InventoryItem.can20Liters) +
-        (cans15L * InventoryItem.can15Liters) +
-        looseLiters;
   }
 
   static double _asDouble(Object? value) {

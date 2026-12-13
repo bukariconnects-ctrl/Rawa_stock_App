@@ -195,23 +195,31 @@ void main() {
     expect(summary.remainingBalance, 1);
   });
 
-  test('يسجّل بترول وارد (20L + 15L) ويحسب اللترات', () async {
-    await helper.insertInbound(_newInbound(petrol, cans20: 3, cans15: 2));
+  test('يسجّل بترول وارد باللترات فقط ويصفّر أعمدة الدبب', () async {
+    await helper.insertInbound(_newInbound(petrol, liters: 62.5));
 
     final List<InboundTransaction> inbound = await helper
         .getInboundTransactions(itemId: petrol.id!);
     expect(inbound, hasLength(1));
-    expect(inbound.first.totalLiters, 90);
-    expect(inbound.first.cans20L, 3);
-    expect(inbound.first.cans15L, 2);
+    expect(inbound.first.totalLiters, 62.5);
+    expect(inbound.first.cans20L, 0);
+    expect(inbound.first.cans15L, 0);
   });
 
-  test('يسمح بصرف بترول مرن: 2×20 + 1×15 + 7 = 62 لترًا ويحسب المتبقي', () async {
-    await helper.insertInbound(_newInbound(petrol, cans20: 3, cans15: 2));
+  test('يرفض وارد بترول بكمية صفر', () async {
+    await expectLater(
+      helper.insertInbound(_newInbound(petrol, liters: 0)),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(await helper.getInboundTransactions(), isEmpty);
+  });
+
+  test('يسمح بصرف بترول باللترات ويحسب المتبقي', () async {
+    await helper.insertInbound(_newInbound(petrol, liters: 90));
     final Representative rep = await _createRepresentative(helper);
 
-    final StockValidationResult validation = await helper
-        .validatePetrolOutbound(cans20L: 2, cans15L: 1, looseLiters: 7);
+    final StockValidationResult validation =
+        await helper.validatePetrolOutbound(liters: 62);
     expect(validation.isValid, isTrue);
     expect(validation.requestedTotal, 62);
 
@@ -219,14 +227,15 @@ void main() {
       _newPetrolOutbound(
         item: petrol,
         representative: rep,
-        cans20: 2,
-        cans15: 1,
-        loose: 7,
+        liters: 62,
       ),
     );
     final OutboundTransaction? stored = await helper.getOutboundById(id);
     expect(stored, isNotNull);
     expect(stored!.totalLiters, 62);
+    expect(stored.cans20L, 0);
+    expect(stored.cans15L, 0);
+    expect(stored.looseLiters, 0);
     expect(stored.serialFrom, isNull);
     expect(stored.serialTo, isNull);
 
@@ -234,20 +243,14 @@ void main() {
     expect(detail.totalInboundLiters, 90);
     expect(detail.totalOutboundLiters, 62);
     expect(detail.remainingLiters, 28);
-    expect(detail.netCans20L, 1);
-    expect(detail.netCans15L, 1);
-    expect(detail.outboundLooseLiters, 7);
   });
 
   test('يرفض صرف بترول يتجاوز الرصيد ولا يغيّر الأرصدة', () async {
-    await helper.insertInbound(_newInbound(petrol, cans20: 2, cans15: 2));
+    await helper.insertInbound(_newInbound(petrol, liters: 70));
     final Representative rep = await _createRepresentative(helper);
 
-    final StockValidationResult invalid = await helper.validatePetrolOutbound(
-      cans20L: 5,
-      cans15L: 0,
-      looseLiters: 0,
-    );
+    final StockValidationResult invalid =
+        await helper.validatePetrolOutbound(liters: 100);
     expect(invalid.isValid, isFalse);
     expect(invalid.errorMessage, contains('تتجاوز'));
 
@@ -256,7 +259,7 @@ void main() {
         _newPetrolOutbound(
           item: petrol,
           representative: rep,
-          cans20: 5,
+          liters: 100,
         ),
       ),
       throwsA(isA<OutboundValidationException>()),
@@ -264,7 +267,7 @@ void main() {
 
     final PetrolStockDetail detail = await helper.getPetrolStockDetail();
     expect(detail.remainingLiters, 70);
-    expect(detail.outboundCans20L, 0);
+    expect(detail.totalOutboundLiters, 0);
   });
 
   test('يدير المناديب: إضافة، تعطيل، تحديث', () async {
@@ -395,15 +398,13 @@ void main() {
 InboundTransaction _newInbound(
   InventoryItem item, {
   int books = 0,
-  int cans20 = 0,
-  int cans15 = 0,
+  double liters = 0,
 }) {
   final DateTime now = DateTime(2026, 12, 8, 9, 30);
   return InboundTransaction(
     itemId: item.id!,
     bookQuantity: books,
-    cans20L: cans20,
-    cans15L: cans15,
+    totalLiters: liters,
     deliveredBy: 'الإدارة',
     receivedBy: 'أمين المخزن',
     transactionDate: now,
@@ -438,9 +439,7 @@ OutboundTransaction _newBookOutbound({
 OutboundTransaction _newPetrolOutbound({
   required InventoryItem item,
   required Representative representative,
-  int cans20 = 0,
-  int cans15 = 0,
-  double loose = 0,
+  required double liters,
 }) {
   final DateTime now = DateTime(2026, 12, 8, 11, 0);
   return OutboundTransaction(
@@ -448,9 +447,7 @@ OutboundTransaction _newPetrolOutbound({
     representativeId: representative.id!,
     representativeNameSnapshot: representative.name,
     adminOrderNumber: 'AO-200',
-    cans20L: cans20,
-    cans15L: cans15,
-    looseLiters: loose,
+    totalLiters: liters,
     deliveredBy: 'أمين المخزن',
     transactionDate: now,
     dayName: DateFormatter.dayName(now),

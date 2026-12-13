@@ -82,7 +82,6 @@ class AppStrings {
   static const String keeperLabel = 'أمين المخزن';
   static const String bookUnit = 'دفتر';
   static const String literUnit = 'لتر';
-  static const String canUnit = 'دبة';
 
   // المناديب (Representatives)
   static const String addRepresentative = 'إضافة مندوب';
@@ -112,9 +111,9 @@ class AppStrings {
   static const String noStatementMovements =
       'لا توجد حركات منصرف لهذا المندوب في الفترة المحددة.';
   static const String adminOrderNumber = 'رقم أمر الصرف';
-  static const String netCans20L = 'دبب 20 لتر (صافي)';
-  static const String netCans15L = 'دبب 15 لتر (صافي)';
-  static const String looseLiters = 'لترات مباشرة';
+  static const String petrolLitersLabel = 'الكمية (باللتر)';
+  static const String issuedPetrolLitersLabel = 'الكمية المصروفة (باللتر)';
+  static const String petrolQuantityLabel = 'الكمية (لتر)';
 
   // الإعدادات (Settings)
   static const String keeperAndSignature = 'أمين المخزن والتوقيع الافتراضي';
@@ -165,9 +164,6 @@ class AppStrings {
   static const String currentBalance = 'الرصيد الحالي';
   static const String availableBalance = 'المتاح';
   static const String bookQuantityLabel = 'الكمية (عدد الدفاتر)';
-  static const String cans20Label = 'عدد دبب 20 لتر';
-  static const String cans15Label = 'عدد دبب 15 لتر';
-  static const String looseLitersLabel = 'لترات مباشرة / إضافية';
   static const String receivedPetrolTotal = 'إجمالي البترول المستلم';
   static const String issuedPetrolTotal = 'إجمالي البترول المنصرف';
   static const String serialFromLabel = 'من رقم';
@@ -229,7 +225,7 @@ class AppStrings {
   static const String quantityPositive = 'يجب أن تكون الكمية أكبر من صفر.';
   static const String quantityNegative = 'الكمية لا يمكن أن تكون سالبة.';
   static const String petrolTotalPositive =
-      'يجب إدخال كمية بترول أكبر من صفر (دبة واحدة على الأقل أو لترات).';
+      'يجب إدخال كمية بترول أكبر من صفر (باللتر).';
 
   // ---------------------------------------------------------------------------
   // المرحلة السادسة (Phase 6 — PDF vouchers & consolidated reports)
@@ -298,7 +294,6 @@ class AppStrings {
   static const String noPeriodInbound = 'لا توجد حركات وارد في هذه الفترة';
   static const String noPeriodOutbound = 'لا توجد حركات منصرف في هذه الفترة';
   static const String noStatementOutbound = 'لا توجد حركات منصرف لهذا المندوب';
-  static const String petrolBreakdownLine = 'تفصيل البترول';
   static const String receiptBooksShort = 'دفاتر سندات القبض';
   static const String invoiceBooksShort = 'دفاتر فواتير البيع الآجل';
   static const String petrolLitersShort = 'البترول (لتر)';

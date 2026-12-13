@@ -3,17 +3,13 @@ import 'outbound_transaction_model.dart';
 /// ملخّص كشف حركة مندوب (immutable representative statement summary).
 ///
 /// يجمع كل حركات المنصرف الخاصة بمندوب واحد مع الإجماليات محسوبة **حسب كود
-/// العنصر**: دفاتر سندات القبض، دفاتر فواتير البيع الآجل، والبترول (لترات
-/// ودبب 20/15 واللترات المباشرة).
+/// العنصر**: دفاتر سندات القبض، دفاتر فواتير البيع الآجل، والبترول (لترات).
 class RepresentativeStatementSummary {
   const RepresentativeStatementSummary({
     this.transactions = const <OutboundTransaction>[],
     this.totalReceiptBooks = 0,
     this.totalInvoiceBooks = 0,
     this.totalPetrolLiters = 0.0,
-    this.totalPetrolCans20L = 0,
-    this.totalPetrolCans15L = 0,
-    this.totalPetrolLooseLiters = 0.0,
   });
 
   /// حركات المنصرف مرتبة من الأحدث إلى الأقدم.
@@ -25,23 +21,11 @@ class RepresentativeStatementSummary {
   /// إجمالي دفاتر فواتير البيع الآجل المصروفة.
   final int totalInvoiceBooks;
 
-  /// إجمالي لترات البترول المصروفة (دبب + لترات مباشرة).
+  /// إجمالي لترات البترول المصروفة.
   final double totalPetrolLiters;
-
-  /// إجمالي دبب 20 لترًا المصروفة.
-  final int totalPetrolCans20L;
-
-  /// إجمالي دبب 15 لترًا المصروفة.
-  final int totalPetrolCans15L;
-
-  /// إجمالي اللترات المصروفة مباشرة بدون دبب.
-  final double totalPetrolLooseLiters;
 
   /// إجمالي الدفاتر المصروفة (سندات قبض + فواتير).
   int get totalBooks => totalReceiptBooks + totalInvoiceBooks;
-
-  /// إجمالي الدبب المصروفة (20 + 15).
-  int get totalPetrolCans => totalPetrolCans20L + totalPetrolCans15L;
 
   /// عدد الحركات في الكشف.
   int get transactionCount => transactions.length;

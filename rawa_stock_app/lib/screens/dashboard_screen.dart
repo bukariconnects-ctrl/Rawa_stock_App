@@ -161,33 +161,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         StockBalanceCard(
           summary: petrol,
           icon: Icons.local_gas_station_outlined,
-          breakdown: _petrolBreakdown(inventory.petrolDetail),
         ),
       );
     }
 
     return cards;
-  }
-
-  /// تفصيل البترول: صافي الدبب واللترات المباشرة المصروفة.
-  List<StockBreakdownEntry> _petrolBreakdown(PetrolStockDetail? detail) {
-    if (detail == null) {
-      return const <StockBreakdownEntry>[];
-    }
-    return <StockBreakdownEntry>[
-      StockBreakdownEntry(
-        label: AppStrings.netCans20L,
-        value: NumberFormatter.count(detail.netCans20L),
-      ),
-      StockBreakdownEntry(
-        label: AppStrings.netCans15L,
-        value: NumberFormatter.count(detail.netCans15L),
-      ),
-      StockBreakdownEntry(
-        label: AppStrings.looseLiters,
-        value: NumberFormatter.quantity(detail.outboundLooseLiters),
-      ),
-    ];
   }
 
   /// قسم آخر الحركات مع تبديل بين الوارد والمنصرف.
